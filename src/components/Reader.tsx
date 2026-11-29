@@ -357,9 +357,8 @@ export default function Reader({
         Boolean(readerRoot?.contains(activeElement)) &&
         activeElement.matches('[data-ayah-row]');
       // Plain Up/Down only jumps to the first ayah when nothing is focused,
-      // there is no active search result and no ayah is selected. During a
-      // search or an existing selection, arrows keep navigating from the
-      // current ayah instead of resetting to the first one.
+      // there is no active search and no ayah is selected. This gives the
+      // user a keyboard way to start ayah navigation from scratch.
       if (
         plainVerticalArrow && !focusedAyahRow &&
         (activeElement === document.body || activeElement === document.documentElement) &&
@@ -370,6 +369,21 @@ export default function Reader({
         keyboardSelectionAnchorRef.current = 1;
         setSelectedAyahs(new Set([1]));
         focusAyah(1);
+        return;
+      }
+
+      // During an active search, when no ayah row is focused, focus the
+      // currently displayed searched ayah so subsequent arrow keys can
+      // navigate from it instead of doing nothing.
+      if (
+        plainVerticalArrow && !focusedAyahRow &&
+        searchQuery?.trim() && targetAyah &&
+        (activeElement === document.body || activeElement === document.documentElement)
+      ) {
+        event.preventDefault();
+        setSelectionCopy(null);
+        keyboardSelectionAnchorRef.current = targetAyah;
+        focusAyah(targetAyah);
         return;
       }
 
@@ -446,42 +460,42 @@ export default function Reader({
       event.preventDefault();
       const direction = event.key === 'ArrowUp' ? -1 : 1;
       const anchor = keyboardSelectionAnchorRef.current ?? currentAyah;
-      let targetAyah: number;
+      let nextAyah: number;
 
       if (event.shiftKey) {
         // Shift+Arrow adds a contiguous ayah range. Ctrl/Cmd+Shift+Arrow
         // extends that range to the beginning/end of the current surah.
-        targetAyah = isCommandKey
+        nextAyah = isCommandKey
           ? direction < 0 ? 1 : totalAyahs
           : Math.min(totalAyahs, Math.max(1, currentAyah + direction));
 
-        const first = Math.min(anchor, targetAyah);
-        const last = Math.max(anchor, targetAyah);
+        const first = Math.min(anchor, nextAyah);
+        const last = Math.max(anchor, nextAyah);
         const nextSelection = new Set<number>();
         for (let number = first; number <= last; number += 1) nextSelection.add(number);
 
         keyboardSelectionAnchorRef.current = anchor;
         setSelectionCopy(null);
         setSelectedAyahs(nextSelection);
-        focusAyah(targetAyah);
+        focusAyah(nextAyah);
         return;
       }
 
       // Plain arrows move focus and clear the previous whole-ayah selection.
-      targetAyah = Math.min(totalAyahs, Math.max(1, currentAyah + direction));
-      if (targetAyah === currentAyah) return;
+      nextAyah = Math.min(totalAyahs, Math.max(1, currentAyah + direction));
+      if (nextAyah === currentAyah) return;
 
       setSelectedAyahs(new Set());
       setSelectionCopy(null);
-      keyboardSelectionAnchorRef.current = targetAyah;
-      focusAyah(targetAyah);
+      keyboardSelectionAnchorRef.current = nextAyah;
+      focusAyah(nextAyah);
     };
 
     document.addEventListener('keydown', handleAyahKeyboard);
     return () => document.removeEventListener('keydown', handleAyahKeyboard);
   }, [
     loading, readerShortcutsBlocked, surahData, ayahRefs,
-    selectedAyahs, surahMeta, pagesOn, onShowPage, searchQuery,
+    selectedAyahs, surahMeta, pagesOn, onShowPage, searchQuery, targetAyah,
     handleToggleAyahSelection, clearReaderSelection, hasPrev, hasNext, onPrev, onNext,
   ]);
 
