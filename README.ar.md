@@ -20,8 +20,8 @@
 
 ## ⬇️ التنزيل
 
-- 💽 [تحميل نسخة التثبيت (Setup 1.0.9)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.9/Quran-Reader-Lite-Setup-1.0.9.exe)
-- ⚡ [تحميل النسخة المحمولة (Portable 1.0.9)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.9/Quran-Reader-Lite-Portable-1.0.9.exe)
+- 💽 [تحميل نسخة التثبيت (Setup 1.0.10)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.10/Quran-Reader-Lite-Setup-1.0.10.exe)
+- ⚡ [تحميل النسخة المحمولة (Portable 1.0.10)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.10/Quran-Reader-Lite-Portable-1.0.10.exe)
 
 إذا كنت تستخدم نسخة قديمة (من 1.0.0 إلى 1.0.3) ولم يعمل التحديث التلقائي، نزّل الإصدار الحالي يدوياً من الرابط أعلاه.
 

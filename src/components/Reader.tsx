@@ -356,9 +356,14 @@ export default function Reader({
         activeElement instanceof HTMLElement &&
         Boolean(readerRoot?.contains(activeElement)) &&
         activeElement.matches('[data-ayah-row]');
+      // Plain Up/Down only jumps to the first ayah when nothing is focused,
+      // there is no active search result and no ayah is selected. During a
+      // search or an existing selection, arrows keep navigating from the
+      // current ayah instead of resetting to the first one.
       if (
         plainVerticalArrow && !focusedAyahRow &&
-        (activeElement === document.body || activeElement === document.documentElement)
+        (activeElement === document.body || activeElement === document.documentElement) &&
+        !searchQuery?.trim() && selectedAyahs.size === 0
       ) {
         event.preventDefault();
         setSelectionCopy(null);
@@ -476,7 +481,7 @@ export default function Reader({
     return () => document.removeEventListener('keydown', handleAyahKeyboard);
   }, [
     loading, readerShortcutsBlocked, surahData, ayahRefs,
-    selectedAyahs, surahMeta, pagesOn, onShowPage,
+    selectedAyahs, surahMeta, pagesOn, onShowPage, searchQuery,
     handleToggleAyahSelection, clearReaderSelection, hasPrev, hasNext, onPrev, onNext,
   ]);
 
