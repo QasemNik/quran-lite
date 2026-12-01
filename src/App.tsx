@@ -174,10 +174,25 @@ export default function App() {
     setSurahRetry((value) => value + 1);
   }, []);
 
-  const handleToggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarOpen((open) => {
+      if (open) {
+        setSettingsOpen(false);
+        setBookmarksOpen(false);
+        setSearchQuery('');
+        return false;
+      }
+      setSettingsOpen(false);
+      setBookmarksOpen(false);
+      setSearchQuery('');
+      return true;
+    });
+  }, []);
   const handleOpenBookmarks = useCallback(() => {
     setSidebarOpen(false);
+    setSettingsOpen(false);
     setBookmarksOpen(true);
+    setSearchQuery('');
   }, []);
 
   useEffect(() => {
@@ -391,7 +406,12 @@ export default function App() {
         searchQuery={searchQuery}
         onPrev={handlePrev}
         onNext={handleNext}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSidebarOpen(false);
+          setBookmarksOpen(false);
+          setSearchQuery('');
+          setSettingsOpen(true);
+        }}
         onToggleSidebar={handleToggleSidebar}
         onOpenBookmarks={handleOpenBookmarks}
         onShowPage={setViewPage}

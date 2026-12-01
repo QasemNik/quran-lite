@@ -325,7 +325,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah }: Sea
           placeholder={placeholder}
           aria-label={placeholder}
           autoComplete="off"
-          className="w-full pr-9 pl-9 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth"
+          className="w-full min-w-0 pr-8 pl-8 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth overflow-hidden"
         />
         {query && !loadingIndex && (
           <button
