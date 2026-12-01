@@ -20,6 +20,8 @@ interface SearchBarProps {
   currentSurah: number;
   /** `record` = false when an ayah is reopened from the history (it is not a new search) */
   onNavigateSurah: (surahNumber: number, ayahNumber?: number, query?: string, record?: boolean) => void;
+  /** Called when the search box becomes active so other panels can close. */
+  onActivate?: () => void;
 }
 
 /** With more results than this the query is probably what the user meant: no "did you mean" */
@@ -37,7 +39,7 @@ function warningText(w: ReferenceWarning, surahs: SurahMeta[]): string {
   return `«${w.value}» غير صالح: ${name} فيها ${w.max} آية وأرقام السور من ١ إلى ${surahs.length}.`;
 }
 
-export default function SearchBar({ surahs, currentSurah, onNavigateSurah }: SearchBarProps) {
+export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onActivate }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [indexError, setIndexError] = useState(false);
@@ -88,6 +90,19 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah }: Sea
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Opening a panel closes and clears the search box. The app dispatches this
+  // event from its own click handlers, so no state is changed by a React effect.
+  useEffect(() => {
+    const closeSearch = () => {
+      setQuery('');
+      setShowResults(false);
+      setActiveHistoryIndex(-1);
+      if (document.activeElement === inputRef.current) inputRef.current?.blur();
+    };
+    window.addEventListener('quran:close-search', closeSearch);
+    return () => window.removeEventListener('quran:close-search', closeSearch);
   }, []);
 
   // Typing stays responsive: normal search results use a deferred copy of the text.
@@ -311,9 +326,11 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah }: Sea
   }
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-xl mx-auto">
-      <div className="relative w-full min-w-0 mx-auto">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--text-secondary) pointer-events-none" />
+    <div ref={containerRef} onPointerDown={() => onActivate?.()} className="relative w-full max-w-xl mx-auto">
+      <div className="flex w-full min-w-0 items-stretch overflow-hidden rounded-lg border border-(--border) bg-(--bg-card) transition-smooth focus-within:border-(--accent)">
+        <span aria-hidden="true" className="flex w-9 shrink-0 items-center justify-center border-e border-(--border) text-(--text-secondary)">
+          <Search className="h-4 w-4" />
+        </span>
         <input
           ref={inputRef}
           type="text"
@@ -321,22 +338,31 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah }: Sea
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleInputKeyDown}
-          onFocus={() => { if (query.trim() || history.length > 0) setShowResults(true); }}
+          onFocus={() => {
+            onActivate?.();
+            if (query.trim() || history.length > 0) setShowResults(true);
+          }}
           placeholder={placeholder}
           aria-label={placeholder}
           autoComplete="off"
-          className="w-full min-w-0 pr-10 pl-10 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth overflow-hidden whitespace-nowrap text-ellipsis"
+          className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis bg-transparent px-3 py-2 text-sm focus:outline-hidden"
         />
         {query && !loadingIndex && (
-          <button
-            onClick={handleClear}
-            className="absolute left-3 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-(--border-light) transition-smooth"
-          >
-            <X className="w-4 h-4 text-(--text-secondary)" />
-          </button>
+          <span className="flex shrink-0 items-center border-s border-(--border)">
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="مسح البحث"
+              className="flex h-full w-9 items-center justify-center transition-smooth hover:bg-(--border-light)"
+            >
+              <X className="h-4 w-4 text-(--text-secondary)" />
+            </button>
+          </span>
         )}
         {loadingIndex && (
-          <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-(--accent) animate-spin" />
+          <span className="flex w-9 shrink-0 items-center justify-center border-s border-(--border)">
+            <Loader2 className="h-4 w-4 text-(--accent) animate-spin" />
+          </span>
         )}
       </div>
 

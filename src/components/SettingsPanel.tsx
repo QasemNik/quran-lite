@@ -5,6 +5,7 @@ import {
   Check,
   Plus,
   Minus,
+  X,
   Sun,
   Moon,
   Monitor,
@@ -24,6 +25,7 @@ interface SettingsPanelProps {
 
 export default function SettingsPanel({ settings, onChange, isOpen, onClose }: SettingsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -31,7 +33,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
     (panel as HTMLDivElement & { inert: boolean }).inert = !isOpen;
     if (!isOpen) return;
     panel.scrollTop = 0;
-    const releaseFocus = trapFocus(panel, null);
+    const releaseFocus = trapFocus(panel, closeButtonRef.current);
     return () => {
       (panel as HTMLDivElement & { inert: boolean }).inert = true;
       releaseFocus();
@@ -120,6 +122,9 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             <Settings className="w-5 h-5 text-(--accent)" />
             <h2 className="text-sm font-semibold">الإعدادات</h2>
           </div>
+          <button ref={closeButtonRef} onClick={onClose} aria-label="إغلاق الإعدادات" className="p-1.5 rounded-lg hover:bg-(--border-light) transition-smooth">
+            <X className="w-5 h-5 text-(--text-secondary)" />
+          </button>
         </div>
 
         <div className="p-4 space-y-6">

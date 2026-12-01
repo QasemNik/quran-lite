@@ -49,6 +49,7 @@ interface ReaderProps {
   downloadProgress?: number | null;
   bookmarksOpen: boolean;
   settingsOpen: boolean;
+  onSearchActivate: () => void;
 }
 
 export default function Reader({
@@ -75,6 +76,7 @@ export default function Reader({
   downloadProgress = null,
   bookmarksOpen,
   settingsOpen,
+  onSearchActivate,
 }: ReaderProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollFrameRef = useRef<number | null>(null);
@@ -669,6 +671,7 @@ export default function Reader({
         onNavigateSurah={onNavigateSurah}
         bookmarksOpen={bookmarksOpen}
         settingsOpen={settingsOpen}
+        onSearchActivate={onSearchActivate}
       />
 
       {loading && surahData && (

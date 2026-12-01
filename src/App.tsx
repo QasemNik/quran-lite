@@ -22,6 +22,11 @@ import { useCopyStatus } from '@/app/hooks/useCopyStatus';
 import { useServiceWorkerUpdate } from '@/app/hooks/useServiceWorkerUpdate';
 import { useDesktopUpdate } from '@/app/hooks/useDesktopUpdate';
 
+/** Ask the header search box to close itself (it listens for this event). */
+function closeSearchBox() {
+  window.dispatchEvent(new Event('quran:close-search'));
+}
+
 export default function App() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [currentSurah, setCurrentSurah] = useState<number | null>(null);
@@ -175,6 +180,7 @@ export default function App() {
   }, []);
 
   const handleToggleSidebar = useCallback(() => {
+    closeSearchBox();
     setSidebarOpen((open) => {
       if (open) {
         setSettingsOpen(false);
@@ -189,10 +195,26 @@ export default function App() {
     });
   }, []);
   const handleOpenBookmarks = useCallback(() => {
+    closeSearchBox();
     setSidebarOpen(false);
     setSettingsOpen(false);
-    setBookmarksOpen(true);
     setSearchQuery('');
+    setBookmarksOpen((open) => !open);
+  }, []);
+
+  const handleToggleSettings = useCallback(() => {
+    closeSearchBox();
+    setSidebarOpen(false);
+    setBookmarksOpen(false);
+    setSearchQuery('');
+    setSettingsOpen((open) => !open);
+  }, []);
+
+  // Focusing the search box closes every open panel.
+  const handleSearchActivate = useCallback(() => {
+    setSidebarOpen(false);
+    setBookmarksOpen(false);
+    setSettingsOpen(false);
   }, []);
 
   useEffect(() => {
@@ -264,6 +286,7 @@ export default function App() {
       // Alt+S: open/close the surah list.
       if (plainAlt && event.code === 'KeyS') {
         event.preventDefault();
+        closeSearchBox();
         setBookmarksOpen(false);
         setSettingsOpen(false);
         setSidebarOpen((open) => !open);
@@ -273,6 +296,7 @@ export default function App() {
       // Alt+B: open/close saved bookmarks.
       if (plainAlt && event.code === 'KeyB') {
         event.preventDefault();
+        closeSearchBox();
         setSidebarOpen(false);
         setSettingsOpen(false);
         setBookmarksOpen((open) => !open);
@@ -282,6 +306,7 @@ export default function App() {
       // Ctrl/Cmd+Comma: open/close settings.
       if (command && !event.altKey && !event.shiftKey && event.code === 'Comma') {
         event.preventDefault();
+        closeSearchBox();
         setSidebarOpen(false);
         setBookmarksOpen(false);
         setSettingsOpen((open) => !open);
@@ -406,14 +431,10 @@ export default function App() {
         searchQuery={searchQuery}
         onPrev={handlePrev}
         onNext={handleNext}
-        onOpenSettings={() => {
-          setSidebarOpen(false);
-          setBookmarksOpen(false);
-          setSearchQuery('');
-          setSettingsOpen(true);
-        }}
+        onOpenSettings={handleToggleSettings}
         bookmarksOpen={bookmarksOpen}
         settingsOpen={settingsOpen}
+        onSearchActivate={handleSearchActivate}
         onToggleSidebar={handleToggleSidebar}
         onOpenBookmarks={handleOpenBookmarks}
         onShowPage={setViewPage}
