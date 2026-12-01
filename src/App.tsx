@@ -412,6 +412,8 @@ export default function App() {
           setSearchQuery('');
           setSettingsOpen(true);
         }}
+        bookmarksOpen={bookmarksOpen}
+        settingsOpen={settingsOpen}
         onToggleSidebar={handleToggleSidebar}
         onOpenBookmarks={handleOpenBookmarks}
         onShowPage={setViewPage}

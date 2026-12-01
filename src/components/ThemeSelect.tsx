@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import type { Theme } from '@/types/quran';
+import { resolveTheme } from '@/lib/theme';
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'فاتح', Icon: Sun },
@@ -42,7 +43,15 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
     <div ref={rootRef} className={compact ? 'relative' : 'relative w-full'}>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (compact) {
+            // In compact header mode, click toggles light/dark directly.
+            const next = resolveTheme(theme) === 'light' ? 'dark' : 'light';
+            onChange(next);
+            return;
+          }
+          setOpen((value) => !value);
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={compact ? 'تغيير المظهر' : 'اختيار المظهر'}

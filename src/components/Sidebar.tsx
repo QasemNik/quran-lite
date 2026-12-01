@@ -169,7 +169,7 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, isOpen, o
               onFocus={() => setActiveSurahNumber(currentSurah)}
               placeholder="بحث عن سورة..."
               aria-label="البحث عن سورة"
-              className="w-full min-w-0 pr-8 pl-3 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth overflow-hidden"
+              className="w-full min-w-0 pr-8 pl-3 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth overflow-hidden whitespace-nowrap text-ellipsis"
             />
           </div>
         </div>

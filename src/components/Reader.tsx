@@ -47,6 +47,8 @@ interface ReaderProps {
   hasNext: boolean;
   hasOpenOverlay: boolean;
   downloadProgress?: number | null;
+  bookmarksOpen: boolean;
+  settingsOpen: boolean;
 }
 
 export default function Reader({
@@ -71,6 +73,8 @@ export default function Reader({
   hasNext,
   hasOpenOverlay,
   downloadProgress = null,
+  bookmarksOpen,
+  settingsOpen,
 }: ReaderProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollFrameRef = useRef<number | null>(null);
@@ -663,6 +667,8 @@ export default function Reader({
         onOpenSettings={onOpenSettings}
         onOpenKeyboardHelp={() => setKeyboardHelpOpen(true)}
         onNavigateSurah={onNavigateSurah}
+        bookmarksOpen={bookmarksOpen}
+        settingsOpen={settingsOpen}
       />
 
       {loading && surahData && (

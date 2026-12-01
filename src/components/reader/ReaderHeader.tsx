@@ -17,6 +17,8 @@ interface ReaderHeaderProps {
   settings: AppSettings;
   surahs: SurahMeta[];
   pagesOn: boolean;
+  bookmarksOpen: boolean;
+  settingsOpen: boolean;
   onToggleSidebar: () => void;
   onShowPage: (target: PageTarget) => void;
   onOpenBookmarks: () => void;
@@ -37,6 +39,8 @@ export default function ReaderHeader({
   settings,
   surahs,
   pagesOn,
+  bookmarksOpen,
+  settingsOpen,
   onToggleSidebar,
   onShowPage,
   onOpenBookmarks,
@@ -107,7 +111,7 @@ export default function ReaderHeader({
             data-tooltip="العلامات"
             aria-label="العلامات"
           >
-            <Bookmark className="h-4 w-4 text-(--text-primary) sm:h-5 sm:w-5" />
+            <Bookmark className={`h-4 w-4 ${bookmarksOpen ? 'text-(--accent)' : 'text-(--text-primary)'} sm:h-5 sm:w-5`} />
           </button>
 
           <ThemeSelect theme={settings.theme} onChange={onThemeChange} compact />
@@ -129,7 +133,7 @@ export default function ReaderHeader({
             data-tooltip="الإعدادات"
             aria-label="الإعدادات"
           >
-            <Settings className="h-4 w-4 text-(--text-primary) sm:h-5 sm:w-5" />
+            <Settings className={`h-4 w-4 ${settingsOpen ? 'text-(--accent)' : 'text-(--text-primary)'} sm:h-5 sm:w-5`} />
           </button>
         </div>
       </div>
