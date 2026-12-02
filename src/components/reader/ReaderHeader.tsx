@@ -94,7 +94,7 @@ export default function ReaderHeader({
           />
         </div>
 
-        <div className="col-start-2 row-start-1 flex min-w-0 items-center justify-end gap-0.5 min-[842px]:-ms-3 min-[842px]:col-start-3 min-[842px]:justify-self-start min-[842px]:rounded-lg min-[842px]:border min-[842px]:border-(--border) min-[842px]:bg-(--bg-card) min-[842px]:px-0.5 sm:gap-1">
+        <div className="col-start-2 row-start-1 flex min-w-0 items-center justify-end gap-0.5 min-[842px]:col-start-3 min-[842px]:justify-self-start sm:gap-1">
           {pagesOn && pageNumber && (
             <button
               type="button"

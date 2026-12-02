@@ -228,9 +228,6 @@ export function selectionCopyPayload(
     const text = part.toString().replace(/\s+/g, ' ').trim();
     if (!text) return null;
 
-    const before = document.createRange();
-    before.setStart(full.startContainer, full.startOffset);
-    before.setEnd(part.startContainer, part.startOffset);
     const after = document.createRange();
     after.setStart(part.endContainer, part.endOffset);
     after.setEnd(full.endContainer, full.endOffset);
@@ -238,7 +235,6 @@ export function selectionCopyPayload(
     return {
       text,
       reachesEnd: after.toString().trim() === '',
-      startsAtBeginning: before.toString().trim() === '',
       number: node.dataset.ayah,
     };
   }).filter((part): part is NonNullable<typeof part> => part !== null);
@@ -253,11 +249,13 @@ export function selectionCopyPayload(
     const ayahNumber = Number(selectedPart.number);
     if (Number.isInteger(ayahNumber) && ayahNumber > 0) selectedAyahNumbers.add(ayahNumber);
 
+    // Include the number for every ayah whose end is selected, even a single one.
+    // "Remove the last ayah number" only applies to a multi-ayah range, where the
+    // last number is the redundant one.
     const shouldAppendNumber =
       selectedPart.reachesEnd &&
-      (nodes.length > 1 || selectedPart.startsAtBeginning) &&
       Boolean(selectedPart.number) &&
-      !(omitLastAyahNumber && index === lastSelectedPartIndex);
+      !(omitLastAyahNumber && selectedParts.length > 1 && index === lastSelectedPartIndex);
 
     parts.push(
       selectedPart.text +
