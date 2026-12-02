@@ -144,8 +144,10 @@ export default function Reader({
     const numberStyle = settings.copyNumberStyle;
     const text = numbers.map((number, index) => {
       const ayahText = getAyahText(surahData, number - 1);
+      // A single selected ayah always keeps its number. "Remove the last ayah
+      // number" only applies to a multi-ayah range, where it is redundant.
       const appendNumber = numberStyle !== 'none' &&
-        !(settings.omitLastAyahNumber && index === lastIndex);
+        !(settings.omitLastAyahNumber && numbers.length > 1 && index === lastIndex);
       return ayahText + (appendNumber ? numberSuffix(number, numberStyle) : '');
     }).join(' ');
 
