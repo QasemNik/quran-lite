@@ -15,11 +15,8 @@ const MANIFEST_TIMEOUT_MS = 25_000;
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 const MAX_PORTABLE_SIZE = 1024 * 1024 * 1024;
 
-const GITHUB_OWNER = 'mediadesign853-cpu';
-const GITHUB_REPO = 'Quran-Lite';
-// v1.0.0–v1.0.3 hard-coded this casing; accept both in signed manifests so a
-// future release can serve either generation without changing older clients.
-const GITHUB_LEGACY_REPO = 'quran-lite';
+const GITHUB_OWNER = 'QasemNik';
+const GITHUB_REPO = 'quran-lite';
 const GITHUB_BASE = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 const PORTABLE_MANIFEST_URL = `${GITHUB_BASE}/releases/latest/download/latest-portable.json`;
 const EXPECTED_APP_ID = 'com.quranreader.lite';
@@ -175,8 +172,7 @@ function validatePortableManifest(manifest) {
   }
 
   const expectedDownloadUrl = `${GITHUB_BASE}/releases/download/${manifest.tag}/${encodeURIComponent(manifest.fileName)}`;
-  const legacyDownloadUrl = expectedDownloadUrl.replace(`/${GITHUB_REPO}/`, `/${GITHUB_LEGACY_REPO}/`);
-  if (manifest.downloadUrl !== expectedDownloadUrl && manifest.downloadUrl !== legacyDownloadUrl) {
+  if (manifest.downloadUrl !== expectedDownloadUrl) {
     throw new Error('Portable update URL does not match the configured GitHub repository.');
   }
 }

@@ -18,16 +18,14 @@ Quran text source: [Tanzil](https://tanzil.net) — CC BY 3.0.
 
 ## ⬇️ Download
 
-Download directly from the links below, or visit the [Releases page](https://github.com/mediadesign853-cpu/Quran-Lite/releases/latest).
+Download directly from the links below, or visit the [Releases page](https://github.com/QasemNik/quran-lite/releases/latest).
 
-| 🪟 Latest release (v1.0.15) | File |
+| 🪟 Latest release (v1.0.0) | File |
 |:---:|:---:|
-| 💽 Installer (NSIS) | [📥 Quran Reader Lite Setup 1.0.15.exe](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.15/Quran-Reader-Lite-Setup-1.0.15.exe) |
-| ⚡ Portable | [📥 Quran Reader Lite Portable 1.0.15.exe](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.15/Quran-Reader-Lite-Portable-1.0.15.exe) |
+| 💽 Installer (NSIS) | [📥 Quran Reader Lite Setup 1.0.0.exe](https://github.com/QasemNik/quran-lite/releases/download/v1.0.0/Quran-Reader-Lite-Setup-1.0.0.exe) |
+| ⚡ Portable | [📥 Quran Reader Lite Portable 1.0.0.exe](https://github.com/QasemNik/quran-lite/releases/download/v1.0.0/Quran-Reader-Lite-Portable-1.0.0.exe) |
 
 The **Portable** build runs without installation. Keep the `Quran Reader Lite Data` folder next to the EXE: it stores settings, bookmarks, and history, and it must stay writable so automatic updates can replace the EXE.
-
-> ℹ️ Portable builds 1.0.0–1.0.3 cannot auto-update to this release: their signed URL check expects the old repository casing. Download 1.0.15 manually from the link above. Builds 1.0.4 and newer continue to update automatically.
 
 ---
 
@@ -126,22 +124,22 @@ Key files:
 - `electron/portable-update-public.pem` — public key; keep it committed, because installed clients trust this exact key.
 - `.secrets/portable-update-private.pem` — private key; never commit or share it. Store its contents as the GitHub Actions secret `PORTABLE_UPDATE_PRIVATE_KEY`.
 
-The manifest script signs the **GitHub asset name** (`Quran-Reader-Lite-Portable-<version>.exe`), which differs from the local build file name because electron-builder replaces spaces with hyphens when uploading assets. `PORTABLE_UPDATE_REPO` can override the repository path in the signed download URL when older clients expect different casing. Never generate a new key pair for an existing release chain: old installations would reject the new signature.
+The manifest script signs the **GitHub asset name** (`Quran-Reader-Lite-Portable-<version>.exe`), which differs from the local build file name because electron-builder replaces spaces with hyphens when uploading assets. Never generate a new key pair for an existing release chain: old installations would reject the new signature.
 
 ### 🤖 Releasing with GitHub Actions
 
 The workflow `.github/workflows/release-windows.yml` runs **only when a tag starting with `v` is pushed**. Existing tags are never removed, so the update chain stays intact.
 
-1. Set the new version in `package.json` and `package-lock.json` (for example `1.0.15`).
+1. Set the new version in `package.json` and `package-lock.json` (for example `1.0.0`).
 2. Regenerate the lockfile if dependencies changed, then run `npm run check`.
 3. Commit, push `main`, and push a matching tag:
 
 ```powershell
 git add package.json package-lock.json
-git commit -m "Release v1.0.15"
+git commit -m "Release v1.0.0"
 git push origin main
-git tag v1.0.15
-git push origin v1.0.15
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 The runner installs dependencies, runs the checks, builds both packages, creates the signed Portable manifest, uploads the assets, and publishes the release only after the update metadata is present. Required repository secret: `PORTABLE_UPDATE_PRIVATE_KEY`.
@@ -152,7 +150,6 @@ The runner installs dependencies, runs the checks, builds both packages, creates
 - **Installer:** `electron-updater` reads `latest.yml` from the GitHub release.
 - **Portable:** the app downloads `latest-portable.json`, verifies its Ed25519 signature, downloads the EXE, and checks its SHA-512 and size before a PowerShell helper replaces the old file. The previous EXE is kept until the new one starts successfully.
 - Portable updates need write access to the folder containing the EXE. If anything fails, the existing version is left untouched.
-- Older Portable releases used a different repository casing in their download URL; a signed manifest for each release must match the URL expected by that release's clients. The v1.0.4 release carries a corrected legacy manifest, and v1.0.5 and later use the current casing.
 
 ---
 
@@ -182,6 +179,6 @@ The runner installs dependencies, runs the checks, builds both packages, creates
 
 ## 🛡️ Security note
 
-The Ed25519 signature and SHA-512 checks protect the **Portable update process**; they are not a Windows Authenticode publisher signature. The EXE files are not Authenticode-signed, so Windows SmartScreen may show an “Unknown publisher” warning. Download only from the [official Releases page](https://github.com/mediadesign853-cpu/Quran-Lite/releases/latest).
+The Ed25519 signature and SHA-512 checks protect the **Portable update process**; they are not a Windows Authenticode publisher signature. The EXE files are not Authenticode-signed, so Windows SmartScreen may show an “Unknown publisher” warning. Download only from the [official Releases page](https://github.com/QasemNik/quran-lite/releases/latest).
 
 Electron permissions are denied by default: clipboard reads, notifications, geolocation, camera, microphone, display capture, USB, and HID are blocked. Only sanitized clipboard writes from the trusted `app://quran` renderer are allowed for the copy feature. Page images are served from the internal `qpage://pages` host.

@@ -52,7 +52,7 @@ jobs:
       - name: Publish one release with every update asset
         shell: pwsh
         run: |
-          $repo = "mediadesign853-cpu/Quran-Lite"
+          $repo = "QasemNik/quran-lite"
           $tag = $env:GITHUB_REF_NAME
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $files = @()

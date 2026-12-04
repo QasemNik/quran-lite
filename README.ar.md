@@ -20,12 +20,10 @@
 
 ## ⬇️ التنزيل
 
-- 💽 [تحميل نسخة التثبيت (Setup 1.0.15)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.15/Quran-Reader-Lite-Setup-1.0.15.exe)
-- ⚡ [تحميل النسخة المحمولة (Portable 1.0.15)](https://github.com/mediadesign853-cpu/Quran-Lite/releases/download/v1.0.15/Quran-Reader-Lite-Portable-1.0.15.exe)
+- 💽 [تحميل نسخة التثبيت (Setup 1.0.0)](https://github.com/QasemNik/quran-lite/releases/download/v1.0.0/Quran-Reader-Lite-Setup-1.0.0.exe)
+- ⚡ [تحميل النسخة المحمولة (Portable 1.0.0)](https://github.com/QasemNik/quran-lite/releases/download/v1.0.0/Quran-Reader-Lite-Portable-1.0.0.exe)
 
-إذا كنت تستخدم نسخة قديمة (من 1.0.0 إلى 1.0.3) ولم يعمل التحديث التلقائي، نزّل الإصدار الحالي يدوياً من الرابط أعلاه.
-
-يمكنك أيضاً زيارة [صفحة الإصدارات الرسمية](https://github.com/mediadesign853-cpu/Quran-Lite/releases/latest).
+يمكنك أيضاً زيارة [صفحة الإصدارات الرسمية](https://github.com/QasemNik/quran-lite/releases/latest).
 
 ---
 
@@ -138,6 +136,6 @@
 
 ## ⚠️ ملاحظة الأمان
 
-التوقيع الرقمي وفحص البصمة يحميان **عملية تحديث النسخة المحمولة**، وهما ليسا شهادة ناشر <span dir="ltr">Windows Authenticode</span>. لذلك قد يعرض <span dir="ltr">SmartScreen</span> تحذير «ناشر غير معروف». نزّل التطبيق من [صفحة الإصدارات الرسمية](https://github.com/mediadesign853-cpu/Quran-Lite/releases/latest) فقط.
+التوقيع الرقمي وفحص البصمة يحميان **عملية تحديث النسخة المحمولة**، وهما ليسا شهادة ناشر <span dir="ltr">Windows Authenticode</span>. لذلك قد يعرض <span dir="ltr">SmartScreen</span> تحذير «ناشر غير معروف». نزّل التطبيق من [صفحة الإصدارات الرسمية](https://github.com/QasemNik/quran-lite/releases/latest) فقط.
 
 </div>

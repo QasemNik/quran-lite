@@ -12,10 +12,8 @@ async function main() {
   const version = packageJson.version;
   const tag = process.env.GITHUB_REF_NAME || `v${version}`;
   const privateKeyPem = process.env.PORTABLE_UPDATE_PRIVATE_KEY;
-  const owner = 'mediadesign853-cpu';
-  // Older Portable builds compare the download URL with their own hard-coded
-  // repository casing, so a release can override the path explicitly.
-  const repo = process.env.PORTABLE_UPDATE_REPO || 'Quran-Lite';
+  const owner = 'QasemNik';
+  const repo = 'quran-lite';
 
   if (!privateKeyPem || !privateKeyPem.includes('BEGIN PRIVATE KEY')) {
     throw new Error('PORTABLE_UPDATE_PRIVATE_KEY environment variable is missing or invalid.');

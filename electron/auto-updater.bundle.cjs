@@ -16126,9 +16126,8 @@ var CHECK_INTERVAL_MS = 12 * 60 * 60 * 1e3;
 var MANIFEST_TIMEOUT_MS = 25e3;
 var DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1e3;
 var MAX_PORTABLE_SIZE = 1024 * 1024 * 1024;
-var GITHUB_OWNER = "mediadesign853-cpu";
-var GITHUB_REPO = "Quran-Lite";
-var GITHUB_LEGACY_REPO = "quran-lite";
+var GITHUB_OWNER = "QasemNik";
+var GITHUB_REPO = "quran-lite";
 var GITHUB_BASE = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 var PORTABLE_MANIFEST_URL = `${GITHUB_BASE}/releases/latest/download/latest-portable.json`;
 var EXPECTED_APP_ID = "com.quranreader.lite";
@@ -16263,8 +16262,7 @@ function validatePortableManifest(manifest) {
     throw new Error("Invalid SHA-512 value in portable update manifest.");
   }
   const expectedDownloadUrl = `${GITHUB_BASE}/releases/download/${manifest.tag}/${encodeURIComponent(manifest.fileName)}`;
-  const legacyDownloadUrl = expectedDownloadUrl.replace(`/${GITHUB_REPO}/`, `/${GITHUB_LEGACY_REPO}/`);
-  if (manifest.downloadUrl !== expectedDownloadUrl && manifest.downloadUrl !== legacyDownloadUrl) {
+  if (manifest.downloadUrl !== expectedDownloadUrl) {
     throw new Error("Portable update URL does not match the configured GitHub repository.");
   }
 }

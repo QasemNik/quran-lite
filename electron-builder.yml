@@ -66,6 +66,6 @@ portable:
 # need a GitHub account or to open the GitHub website.
 publish:
   provider: github
-  owner: mediadesign853-cpu
-  repo: Quran-Lite
+  owner: QasemNik
+  repo: quran-lite
   releaseType: draft
