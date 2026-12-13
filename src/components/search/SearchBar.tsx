@@ -314,7 +314,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
     }
   };
 
-  const placeholder = 'ابحث ...';
+  const placeholder = 'ابحث أو اكتب 2:255';
 
   function renderHighlighted(text: string) {
     const segments = getHighlightedSegments(text, deferredQuery);

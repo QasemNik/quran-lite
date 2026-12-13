@@ -20,6 +20,7 @@ const primaryShortcuts = [
 const additionalShortcuts = [
   { keys: ['Ctrl', 'F'], action: 'الانتقال مباشرة إلى البحث' },
   { keys: ['Alt', 'S'], action: 'فتح قائمة السور' },
+  { keys: ['Alt', 'G'], action: 'فتح الانتقال إلى آية' },
   { keys: ['Alt', 'B'], action: 'فتح قائمة العلامات' },
   { keys: ['Ctrl', ','], action: 'فتح الإعدادات' },
   { keys: ['Alt', 'T'], action: 'التبديل بين المظهر الفاتح والداكن' },

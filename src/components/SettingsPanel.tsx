@@ -262,16 +262,16 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
               <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-(--border) px-3 py-3">
                 <div className="min-w-0">
                   <span className="block text-sm font-medium">
-                    حذف رقم الآية الأخيرة
+                    إظهار رقم الآية الأخيرة
                   </span>
                   <span className="mt-1 block text-xs text-(--text-secondary)">
-                    إظهار رقم الآية الأخيرة
+                    يظهر الرقم بعد آخر آية كاملة في النص المنسوخ.
                   </span>
                 </div>
                 <Toggle
-                  active={settings.omitLastAyahNumber}
+                  active={!settings.omitLastAyahNumber}
                   onClick={() => update({ omitLastAyahNumber: !settings.omitLastAyahNumber })}
-                  label={settings.omitLastAyahNumber ? 'اظهار' : 'اخفاء'}
+                  label={settings.omitLastAyahNumber ? 'إظهار' : 'إخفاء'}
                 />
               </div>
             </div>

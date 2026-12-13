@@ -27,6 +27,11 @@ function closeSearchBox() {
   window.dispatchEvent(new Event('quran:close-search'));
 }
 
+/** Ask the header "go to ayah" panel to close itself (it listens for this event). */
+function closeGoToAyah() {
+  window.dispatchEvent(new Event('quran:close-goto'));
+}
+
 export default function App() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [currentSurah, setCurrentSurah] = useState<number | null>(null);
@@ -139,7 +144,7 @@ export default function App() {
       setTargetAyah(null);
       setCurrentSurah(n);
     }
-    setSidebarOpen(false);
+    // Keep the surah menu open so the user can jump to an ayah right after.
     setSearchQuery('');
   }, [currentSurah, loadedSurahNumber]);
 
@@ -181,6 +186,7 @@ export default function App() {
 
   const handleToggleSidebar = useCallback(() => {
     closeSearchBox();
+    closeGoToAyah();
     setSidebarOpen((open) => {
       if (open) {
         setSettingsOpen(false);
@@ -196,6 +202,7 @@ export default function App() {
   }, []);
   const handleOpenBookmarks = useCallback(() => {
     closeSearchBox();
+    closeGoToAyah();
     setSidebarOpen(false);
     setSettingsOpen(false);
     setSearchQuery('');
@@ -204,6 +211,7 @@ export default function App() {
 
   const handleToggleSettings = useCallback(() => {
     closeSearchBox();
+    closeGoToAyah();
     setSidebarOpen(false);
     setBookmarksOpen(false);
     setSearchQuery('');
@@ -212,6 +220,7 @@ export default function App() {
 
   // Focusing the search box closes every open panel.
   const handleSearchActivate = useCallback(() => {
+    closeGoToAyah();
     setSidebarOpen(false);
     setBookmarksOpen(false);
     setSettingsOpen(false);
@@ -258,6 +267,7 @@ export default function App() {
       const target = event.target instanceof HTMLElement ? event.target : null;
       const command = event.ctrlKey || event.metaKey;
       const isSearchShortcut = command && !event.altKey && !event.shiftKey && event.code === 'KeyF';
+      const plainAlt = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
       const isSearchInput = Boolean(target?.hasAttribute('data-quran-search'));
       const isEditable = Boolean(target && (
         target.matches('input, textarea, select, [contenteditable="true"]') ||
@@ -265,13 +275,12 @@ export default function App() {
       ));
 
       // Do not hijack typing or controls. Ctrl/Cmd+F alone is allowed in the
-      // search input itself so the current query can be selected again.
-      if (target?.closest('[role="dialog"]')) return;
-      if (isEditable && !(isSearchShortcut && isSearchInput)) return;
+      // search input itself so the current query can be selected again. Plain
+      // Alt shortcuts (S/G/B/T) are also allowed because they do not type text.
+      if (target?.closest('[role="dialog"]:not([data-nonmodal="true"])')) return;
+      if (isEditable && !(isSearchShortcut && isSearchInput) && !plainAlt) return;
 
       if (viewPage !== null || (updateAvailable && !dismissedUpdate)) return;
-
-      const plainAlt = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 
       // Ctrl/Cmd+F: focus the Quran search box directly.
       if (isSearchShortcut) {
@@ -287,9 +296,21 @@ export default function App() {
       if (plainAlt && event.code === 'KeyS') {
         event.preventDefault();
         closeSearchBox();
+        closeGoToAyah();
         setBookmarksOpen(false);
         setSettingsOpen(false);
         setSidebarOpen((open) => !open);
+        return;
+      }
+
+      // Alt+G: open/close the "go to ayah" panel.
+      if (plainAlt && event.code === 'KeyG') {
+        event.preventDefault();
+        closeSearchBox();
+        setSidebarOpen(false);
+        setBookmarksOpen(false);
+        setSettingsOpen(false);
+        window.dispatchEvent(new Event('quran:toggle-goto'));
         return;
       }
 
@@ -297,6 +318,7 @@ export default function App() {
       if (plainAlt && event.code === 'KeyB') {
         event.preventDefault();
         closeSearchBox();
+        closeGoToAyah();
         setSidebarOpen(false);
         setSettingsOpen(false);
         setBookmarksOpen((open) => !open);
@@ -307,6 +329,7 @@ export default function App() {
       if (command && !event.altKey && !event.shiftKey && event.code === 'Comma') {
         event.preventDefault();
         closeSearchBox();
+        closeGoToAyah();
         setSidebarOpen(false);
         setBookmarksOpen(false);
         setSettingsOpen((open) => !open);
@@ -413,6 +436,7 @@ export default function App() {
         surahs={surahs}
         currentSurah={currentSurah}
         onSelectSurah={handleSelectSurah}
+        onNavigateAyah={handleNavigateSurah}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />

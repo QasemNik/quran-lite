@@ -1,35 +1,41 @@
 import { useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Search, X, BookOpen, Eye } from 'lucide-react';
 import type { SurahMeta } from '@/types/quran';
-import { normalizeSearch } from '@/lib/quranData';
+import { normalizeSearch, toAsciiDigits } from '@/lib/quranData';
 import { getSurahViewCount, useStatsVersion } from '@/lib/viewStats';
 import { trapFocus } from '@/lib/focusTrap';
+import GoToAyahForm from '@/components/GoToAyahForm';
 
 interface SidebarProps {
   surahs: SurahMeta[];
   currentSurah: number | null;
   onSelectSurah: (n: number) => void;
+  onNavigateAyah: (surahNumber: number, ayahNumber: number) => void;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export default function Sidebar({ surahs, currentSurah, onSelectSurah, isOpen, onClose }: SidebarProps) {
+export default function Sidebar({ surahs, currentSurah, onSelectSurah, onNavigateAyah, isOpen, onClose }: SidebarProps) {
   const [search, setSearch] = useState('');
   const [activeSurahNumber, setActiveSurahNumber] = useState<number | null>(currentSurah);
   const listRef = useRef<HTMLDivElement>(null);
   const surahButtonRefs = useRef(new Map<number, HTMLButtonElement>());
   const sidebarRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const ayahInputRef = useRef<HTMLInputElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   useStatsVersion();
 
+  const selectSurah = (number: number) => {
+    onSelectSurah(number);
+    // The menu stays open; move the caret to the ayah field so the user can
+    // finish the reference right away.
+    requestAnimationFrame(() => ayahInputRef.current?.focus());
+  };
+
   const filtered = useMemo(() => {
     if (!search.trim()) return surahs;
-    const raw = search.trim().replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => {
-      const arabic = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(digit);
-      const persian = '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'.indexOf(digit);
-      return String(Math.max(arabic, persian));
-    });
+    const raw = toAsciiDigits(search.trim());
     const numeric = /^\d+$/.test(raw);
     if (numeric) return surahs.filter((surah) => String(surah.number) === raw);
     const q = normalizeSearch(search);
@@ -106,7 +112,7 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, isOpen, o
     if (event.key === 'Enter' && isSearchInput && filtered.length > 0) {
       const activeSurah = filtered.find((surah) => surah.number === keyboardActiveSurahNumber) ?? filtered[0];
       event.preventDefault();
-      onSelectSurah(activeSurah.number);
+      selectSurah(activeSurah.number);
     }
   };
 
@@ -172,6 +178,19 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, isOpen, o
               className="w-full min-w-0 pr-8 pl-3 py-2 text-sm bg-(--bg-card) border border-(--border) rounded-lg focus:outline-hidden focus:border-(--accent) transition-smooth overflow-hidden whitespace-nowrap text-ellipsis"
             />
           </div>
+
+          {isOpen && (
+            <GoToAyahForm
+              surahs={surahs}
+              currentSurah={currentSurah}
+              showSurahPicker={false}
+              ayahInputRef={ayahInputRef}
+              onNavigate={(surahNumber, ayahNumber) => {
+                onNavigateAyah(surahNumber, ayahNumber);
+                onClose();
+              }}
+            />
+          )}
         </div>
 
         <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-24 scroll-pb-24">
@@ -188,7 +207,7 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, isOpen, o
                 data-surah={surah.number}
                 aria-current={isActive ? 'page' : undefined}
                 onFocus={() => setActiveSurahNumber(surah.number)}
-                onClick={() => onSelectSurah(surah.number)}
+                onClick={() => selectSurah(surah.number)}
                 className={`cursor-pointer w-full flex items-center gap-3  border px-3 py-2.5 rounded-lg mb-1 text-right transition-all duration-150 group focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent) ${
                   isActive
                     ? 'border-(--accent)/65 bg-(--accent)/18 text-(--text-primary) shadow-sm hover:border-(--accent) hover:bg-(--accent)/26 hover:shadow-md'

@@ -110,6 +110,14 @@ export function saveSettings(settings: AppSettings): void {
   }
 }
 
+/** Converts Arabic-Indic (٠–٩) and Persian (۰–۹) digits to ASCII digits. */
+export function toAsciiDigits(text: string): string {
+  return text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+}
+
 // ── Search normalization ──────────────────────────────────────────────
 
 /** Marks and tatweel that are ignored when searching (harakat, Quranic signs, tatweel) */

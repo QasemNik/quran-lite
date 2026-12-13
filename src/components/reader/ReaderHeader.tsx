@@ -1,5 +1,7 @@
-﻿import {
+﻿import { useEffect, useRef, useState } from 'react';
+import {
   Bookmark,
+  Compass,
   FileImage,
   Keyboard,
   Menu,
@@ -7,7 +9,9 @@
 } from 'lucide-react';
 import SearchBar from '@/components/search/SearchBar';
 import ThemeSelect from '@/components/ThemeSelect';
+import GoToAyahForm from '@/components/GoToAyahForm';
 import { registerReaderHeader } from '@/lib/headerHeight';
+import { trapFocus } from '@/lib/focusTrap';
 import type { PageTarget } from '@/lib/pageImages';
 import type { Theme, AppSettings, SurahEdition, SurahMeta } from '@/types/quran';
 
@@ -52,6 +56,56 @@ export default function ReaderHeader({
   onNavigateSurah,
 }: ReaderHeaderProps) {
   const pageNumber = surahData[0]?.ayahs?.[0]?.page;
+  const [goToOpen, setGoToOpen] = useState(false);
+  const goToPanelRef = useRef<HTMLDivElement>(null);
+  const goToButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Alt+G is handled in App, which closes the other panels and fires this event.
+  useEffect(() => {
+    const toggleGoTo = () => setGoToOpen((open) => !open);
+    const closeGoTo = () => setGoToOpen(false);
+    window.addEventListener('quran:toggle-goto', toggleGoTo);
+    window.addEventListener('quran:close-goto', closeGoTo);
+    return () => {
+      window.removeEventListener('quran:toggle-goto', toggleGoTo);
+      window.removeEventListener('quran:close-goto', closeGoTo);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!goToOpen) return;
+    const panel = goToPanelRef.current;
+    if (!panel) return;
+    const releaseFocus = trapFocus(
+      panel,
+      panel.querySelector<HTMLInputElement>('input[aria-label="رقم الآية"]'),
+    );
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      // React may re-render and detach the clicked surah option before this
+      // document-level listener runs, so also check the path captured at
+      // dispatch time. Otherwise choosing a surah would close the panel.
+      const path = event.composedPath();
+      if (
+        panel.contains(target) ||
+        path.includes(panel) ||
+        goToButtonRef.current?.contains(target)
+      ) return;
+      setGoToOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setGoToOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      releaseFocus();
+    };
+  }, [goToOpen]);
 
   return (
     <header ref={registerReaderHeader} className="sticky top-0 z-30 border-b border-(--border) bg-(--bg-primary)/95 px-2 py-2 backdrop-blur-xs sm:px-4 sm:py-3">
@@ -65,6 +119,26 @@ export default function ReaderHeader({
             aria-label="القائمة"
           >
             <Menu className="h-4 w-4 text-(--text-primary) sm:h-5 sm:w-5" />
+          </button>
+
+          <button
+            ref={goToButtonRef}
+            type="button"
+            onClick={() => {
+              if (!goToOpen) {
+                window.dispatchEvent(new Event('quran:close-search'));
+                onSearchActivate();
+              }
+              setGoToOpen((open) => !open);
+            }}
+            className="tooltip flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-smooth hover:bg-(--border-light) sm:h-9 sm:w-9"
+            data-tooltip="الانتقال إلى آية"
+            aria-label="الانتقال إلى آية"
+            aria-haspopup="dialog"
+            aria-expanded={goToOpen}
+            aria-controls={goToOpen ? 'go-to-ayah-panel' : undefined}
+          >
+            <Compass className={`h-4 w-4 sm:h-5 sm:w-5 ${goToOpen ? 'text-(--accent)' : 'text-(--text-primary)'}`} />
           </button>
 
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -140,6 +214,30 @@ export default function ReaderHeader({
           </button>
         </div>
       </div>
+
+      {goToOpen && (
+        <div
+          ref={goToPanelRef}
+          id="go-to-ayah-panel"
+          role="dialog"
+          aria-label="الانتقال إلى آية"
+          data-nonmodal="true"
+          className="absolute inset-x-0 top-full z-50 px-2 pt-2 sm:inset-x-auto sm:start-2 sm:w-80 sm:px-0 sm:pt-1"
+        >
+          <div className="w-full rounded-xl border border-(--border) bg-(--bg-card) p-3 shadow-2xl animate-scale-in">
+            <GoToAyahForm
+              surahs={surahs}
+              currentSurah={surahMeta.number}
+              onClose={() => setGoToOpen(false)}
+              onNavigate={(surahNumber, ayahNumber) => {
+                setGoToOpen(false);
+                onNavigateSurah(surahNumber, ayahNumber);
+              }}
+              className="mt-0"
+            />
+          </div>
+        </div>
+      )}
     </header>
   );
 }

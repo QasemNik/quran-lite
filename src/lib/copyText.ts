@@ -249,13 +249,13 @@ export function selectionCopyPayload(
     const ayahNumber = Number(selectedPart.number);
     if (Number.isInteger(ayahNumber) && ayahNumber > 0) selectedAyahNumbers.add(ayahNumber);
 
-    // Include the number for every ayah whose end is selected, even a single one.
-    // "Remove the last ayah number" only applies to a multi-ayah range, where the
-    // last number is the redundant one.
+    // Include the number for every ayah whose end is selected. When the user
+    // hides the last ayah number, omit it for the final selected ayah even when
+    // that ayah is the only complete verse in the selection.
     const shouldAppendNumber =
       selectedPart.reachesEnd &&
       Boolean(selectedPart.number) &&
-      !(omitLastAyahNumber && selectedParts.length > 1 && index === lastSelectedPartIndex);
+      !(omitLastAyahNumber && index === lastSelectedPartIndex);
 
     parts.push(
       selectedPart.text +
