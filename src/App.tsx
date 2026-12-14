@@ -53,6 +53,9 @@ export default function App() {
   const copyStatus = useCopyStatus();
   const { updateAvailable, applyUpdate } = useServiceWorkerUpdate();
   const pendingTargetRef = useRef<number | null>(null);
+  // The surah whose text was last rendered; a script change reloads the same
+  // surah and must not reset the saved last-read ayah to 1.
+  const loadedSurahRef = useRef<number | null>(null);
   const [dismissedUpdate, setDismissedUpdate] = useState(false);
   const desktopUpdate = useDesktopUpdate();
   const showDesktopPrompt = desktopUpdate.version !== null;
@@ -110,9 +113,11 @@ export default function App() {
   useEffect(() => {
     if (currentSurah === null) return;
     let active = true;
-    fetchSurah(currentSurah)
+    fetchSurah(currentSurah, settings.scriptId)
       .then((data) => {
         if (!active) return;
+        const sameSurah = loadedSurahRef.current === currentSurah;
+        loadedSurahRef.current = currentSurah;
         setSurahData(data);
         setLoadedSurahNumber(currentSurah);
         setError(null);
@@ -122,7 +127,7 @@ export default function App() {
           setTargetAyah(ayah);
           saveLastReadPosition(currentSurah, ayah);
           pendingTargetRef.current = null;
-        } else {
+        } else if (!sameSurah) {
           saveLastReadPosition(currentSurah, 1);
         }
       })
@@ -134,7 +139,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [currentSurah, surahRetry]);
+  }, [currentSurah, surahRetry, settings.scriptId]);
 
   const handleSelectSurah = useCallback((n: number) => {
     pendingTargetRef.current = null;
@@ -239,9 +244,16 @@ export default function App() {
   }, []);
 
   const handleSettingsChange = useCallback((next: AppSettings) => {
+    const scriptChanged = next.scriptId !== settings.scriptId;
     setSettings(next);
     saveSettings(next);
-  }, []);
+    if (scriptChanged) {
+      // Re-render the same surah with the newly selected script; keep the old
+      // text visible under the loading overlay until the new text is ready.
+      setError(null);
+      setLoading(true);
+    }
+  }, [settings.scriptId]);
 
   const applyTheme = useCallback((theme: Theme) => {
     const next = { ...settings, theme };
@@ -386,11 +398,11 @@ export default function App() {
   useEffect(() => {
     if (currentSurah === null || loadedSurahNumber !== currentSurah) return;
     const timer = window.setTimeout(() => {
-      if (currentSurah > 1) void fetchSurah(currentSurah - 1).catch(() => undefined);
-      if (currentSurah < 114) void fetchSurah(currentSurah + 1).catch(() => undefined);
+      if (currentSurah > 1) void fetchSurah(currentSurah - 1, settings.scriptId).catch(() => undefined);
+      if (currentSurah < 114) void fetchSurah(currentSurah + 1, settings.scriptId).catch(() => undefined);
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [currentSurah, loadedSurahNumber]);
+  }, [currentSurah, loadedSurahNumber, settings.scriptId]);
 
   if (listLoading) {
     return (
@@ -481,6 +493,7 @@ export default function App() {
         isOpen={bookmarksOpen}
         onClose={() => setBookmarksOpen(false)}
         onNavigate={handleNavigateSurah}
+        scriptId={settings.scriptId}
       />
 
       {copyStatus && (

@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import {
   Settings,
   Type,
@@ -10,11 +10,14 @@ import {
   Moon,
   Monitor,
   Copy,
+  BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 import type { AppSettings, Theme, CopyNumberStyle, CopyReferenceStyle, CopyAyahBracketStyle } from '@/types/quran';
 import { Section, Toggle } from '@/components/settings/SettingsPrimitives';
 import ThemeSelect from '@/components/ThemeSelect';
 import { trapFocus } from '@/lib/focusTrap';
+import { QURAN_SCRIPTS } from '@/lib/quranScripts';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -26,6 +29,9 @@ interface SettingsPanelProps {
 export default function SettingsPanel({ settings, onChange, isOpen, onClose }: SettingsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const scriptPopupRef = useRef<HTMLDivElement>(null);
+  const [scriptPopupRequested, setScriptPopupRequested] = useState(false);
+  const scriptPopupOpen = isOpen && scriptPopupRequested;
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -39,6 +45,32 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
       releaseFocus();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!scriptPopupOpen) return;
+    const popup = scriptPopupRef.current;
+    const firstChecked = popup?.querySelector<HTMLInputElement>('input[name="quranScript"]:checked');
+    (firstChecked ?? popup?.querySelector<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!scriptPopupRef.current?.contains(event.target as Node)) {
+        setScriptPopupRequested(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setScriptPopupRequested(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [scriptPopupOpen]);
 
   const update = (patch: Partial<AppSettings>) => onChange({ ...settings, ...patch });
 
@@ -88,6 +120,8 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
       },
     ];
 
+  const selectedScript = QURAN_SCRIPTS.find((script) => script.id === settings.scriptId) ?? QURAN_SCRIPTS[0];
+
   return (
     <>
       {isOpen && (
@@ -110,14 +144,14 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
         aria-hidden={!isOpen}
         aria-label="الإعدادات"
         tabIndex={-1}
-        className={`fixed left-0 w-80 bg-(--bg-card) shadow-2xl z-50 flex flex-col transition-transform duration-300 overflow-y-auto
+        className={`fixed left-0 w-80 bg-(--bg-card) shadow-2xl z-50 flex flex-col transition-transform duration-300 overflow-hidden
            ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
         style={{
           top: 'var(--header-bottom, 0px)',
           bottom: 'var(--footer-height, 0px)',
         }}
       >
-        <div className="sticky top-0 bg-(--bg-card) border-b border-(--border) px-4 py-3 flex items-center justify-between z-10">
+        <div className="shrink-0 bg-(--bg-card) border-b border-(--border) px-4 py-3 flex items-center justify-between z-10">
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-(--accent)" />
             <h2 className="text-sm font-semibold">الإعدادات</h2>
@@ -127,7 +161,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
           </button>
         </div>
 
-        <div className="p-4 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6">
           {/* Theme */}
           <Section
             title="المظهر"
@@ -139,6 +173,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             />
           </Section>
 
+       
           {/* Change Font Size */}
           <Section title="حجم النص" icon={Type}>
             <div className="flex items-center gap-3">
@@ -210,10 +245,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
 
           {/* Copy reference placement */}
           <Section title="موضع إدراج مرجع الآية" icon={Copy}>
-            <div
-              role="radiogroup"
-              className="space-y-2  border-t-teal-600"
-            >
+            <div role="radiogroup" className="space-y-2">
               {copyReferenceStyles.map((option) => {
                 const active = settings.copyReferenceStyle === option.value;
 
@@ -243,22 +275,51 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             </div>
           </Section>
 
-          {/* Copy */}
+          {/* Quran script */}
+          <Section title="رسم النص" icon={BookOpen}>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={scriptPopupOpen}
+                aria-controls="quran-script-popup"
+                onClick={() => setScriptPopupRequested((open) => !open)}
+                className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg border text-right transition-smooth ${
+                  scriptPopupOpen
+                    ? 'border-(--accent) bg-(--accent)/5'
+                    : 'border-(--border) hover:bg-(--bg-secondary)'
+                }`}
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium">{selectedScript.name}</span>
+                  <span className="mt-0.5 block text-xs text-(--text-secondary)">{selectedScript.hint}</span>
+                  <span className="mt-2 block font-quran text-base leading-relaxed text-(--text-primary)" dir="rtl">
+                    {selectedScript.preview}
+                  </span>
+                </span>
+                <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-(--text-secondary) transition-transform ${scriptPopupOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+          </Section>
+
+          {/* Display Numbers */}
           <Section title="رقم الآية عند النسخ" icon={Copy}>
             <div className="space-y-2">
               {copyStyles.map((c) => (
                 <button
-                  key={c.value}
-                  onClick={() => update({ copyNumberStyle: c.value })}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg border transition-smooth ${settings.copyNumberStyle === c.value
-                    ? 'border-(--accent) bg-(--accent)/5'
-                    : 'border-(--border) hover:bg-(--bg-secondary)'
-                    }`}
+                key={c.value}
+                onClick={() => update({ copyNumberStyle: c.value })}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg border transition-smooth ${settings.copyNumberStyle === c.value
+                  ? 'border-(--accent) bg-(--accent)/5'
+                  : 'border-(--border) hover:bg-(--bg-secondary)'
+                }`}
                 >
                   <span className="text-sm font-medium">{c.label}</span>
                   {settings.copyNumberStyle === c.value && <Check className="w-4 h-4 text-(--accent)" />}
                 </button>
               ))}
+
+              {/* enable/disable numbers */}
               <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-(--border) px-3 py-3">
                 <div className="min-w-0">
                   <span className="block text-sm font-medium">
@@ -277,7 +338,8 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             </div>
           </Section>
 
-          {/* Sources */}
+        
+          {/* Footer Source */}
           <div className="flex items-center justify-between gap-3
            text-xs text-(--text-secondary)">
             <span dir="ltr" className="shrink-0 tabular-nums">
@@ -295,6 +357,75 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             </a>
           </div>
         </div>
+
+        {scriptPopupOpen && (
+          <div className="fixed inset-0 z-20 flex items-center justify-center p-4" dir="rtl">
+            <button
+              type="button"
+              aria-label="إغلاق قائمة رسم النص"
+              className="absolute inset-0"
+              style={{ background: 'var(--overlay)' }}
+              onClick={() => setScriptPopupRequested(false)}
+            />
+            <div
+              ref={scriptPopupRef}
+              id="quran-script-popup"
+              role="dialog"
+              aria-modal="true"
+              aria-label="اختيار رسم النص"
+              className="relative z-10 w-full max-w-[18.5rem] rounded-2xl border border-(--border) bg-(--bg-card) p-3 shadow-2xl"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <span className="text-sm font-semibold text-(--text-primary)">رسم النص</span>
+                <button
+                  type="button"
+                  aria-label="إغلاق قائمة رسم النص"
+                  onClick={() => setScriptPopupRequested(false)}
+                  className="rounded-md p-1 text-(--text-secondary) hover:bg-(--bg-secondary) transition-smooth"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div role="radiogroup" aria-label="رسم النص" className="max-h-[min(60vh,26rem)] space-y-1.5 overflow-y-auto">
+                {QURAN_SCRIPTS.map((option) => {
+                  const active = settings.scriptId === option.id;
+                  return (
+                    <label
+                      key={option.id}
+                      className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-smooth ${
+                        active
+                          ? 'border-(--accent) bg-(--accent)/5'
+                          : 'border-(--border) hover:bg-(--bg-secondary)'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="quranScript"
+                        value={option.id}
+                        checked={active}
+                        onChange={() => {
+                          update({ scriptId: option.id });
+                          setScriptPopupRequested(false);
+                        }}
+                        className="mt-1 accent-(--accent)"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="block text-sm font-medium">{option.name}</span>
+                          {active && <Check className="h-4 w-4 mt-0.5 shrink-0 text-(--accent)" />}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-(--text-secondary)">{option.hint}</span>
+                        <span className="mt-1.5 block font-quran text-sm leading-relaxed text-(--text-primary)" dir="rtl">
+                          {option.preview}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

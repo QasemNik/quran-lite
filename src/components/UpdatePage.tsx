@@ -54,13 +54,13 @@ export default function UpdatePage({
     >
       {/* backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={close}
       />
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="max-w-md w-full rounded-3xl border border-(--border) bg-(--bg-card) p-6 shadow-2xl animate-scale-in text-right"
+        className="relative z-10 max-w-md w-full rounded-3xl border border-(--border) bg-(--bg-card) p-6 shadow-2xl animate-scale-in text-right"
       >
         <div className="flex flex-col items-center gap-3 mb-3">
           <div className="w-14 h-14 rounded-2xl bg-(--accent)/10 flex items-center justify-center text-(--accent)">

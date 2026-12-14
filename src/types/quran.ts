@@ -40,6 +40,8 @@ export interface SurahEdition {
 }
 
 export type Theme = 'light' | 'dark' | 'system';
+/** Quran orthography (Tanzil script variants). The default is the installed Simple text. */
+export type QuranScriptId = 'simple' | 'simple-min' | 'simple-plain' | 'uthmani' | 'uthmani-min';
 /** How the ayah number is added when several ayahs are selected by hand and copied */
 export type CopyNumberStyle = 'plain' | 'brackets' | 'none';
 /** How the surah/ayah reference is placed when copied */
@@ -50,6 +52,8 @@ export type CopyAyahBracketStyle = 'curly' | 'ornate' | 'none';
 export interface AppSettings {
   fontSize: number;
   theme: Theme;
+  /** Which Quran script (رسم النص) is displayed. */
+  scriptId: QuranScriptId;
   copyNumberStyle: CopyNumberStyle;
   /** Omit the verse number after the final ayah in a manual text selection. */
   omitLastAyahNumber: boolean;

@@ -165,6 +165,7 @@ export default function ReaderHeader({
             currentSurah={surahMeta.number}
             onNavigateSurah={onNavigateSurah}
             onActivate={onSearchActivate}
+            scriptId={settings.scriptId}
           />
         </div>
 

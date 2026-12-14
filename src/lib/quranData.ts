@@ -1,7 +1,9 @@
-import type { SurahMeta, SurahEdition, AppSettings } from '@/types/quran';
+import type { SurahMeta, SurahEdition, AppSettings, QuranScriptId } from '@/types/quran';
+import { DEFAULT_SCRIPT_ID, isQuranScriptId, loadScriptTexts } from './quranScripts';
 
 let surahListPromise: Promise<SurahMeta[]> | null = null;
 const surahCache = new Map<number, Promise<SurahEdition[]>>();
+const scriptedSurahCache = new Map<string, Promise<SurahEdition[]>>();
 
 export async function fetchSurahList(): Promise<SurahMeta[]> {
   if (!surahListPromise) {
@@ -20,10 +22,7 @@ export async function fetchSurahList(): Promise<SurahMeta[]> {
   return surahListPromise;
 }
 
-export async function fetchSurah(surahNumber: number): Promise<SurahEdition[]> {
-  if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
-    throw new RangeError(`Invalid surah number: ${surahNumber}`);
-  }
+function fetchBaseSurah(surahNumber: number): Promise<SurahEdition[]> {
   let request = surahCache.get(surahNumber);
   if (!request) {
     request = fetch(`${import.meta.env.BASE_URL}data/surah_${String(surahNumber).padStart(3, '0')}.json`)
@@ -44,6 +43,43 @@ export async function fetchSurah(surahNumber: number): Promise<SurahEdition[]> {
   return request;
 }
 
+export async function fetchSurah(
+  surahNumber: number,
+  scriptId: QuranScriptId = DEFAULT_SCRIPT_ID,
+): Promise<SurahEdition[]> {
+  if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
+    throw new RangeError(`Invalid surah number: ${surahNumber}`);
+  }
+  if (!isQuranScriptId(scriptId)) throw new RangeError(`Invalid Quran script: ${String(scriptId)}`);
+  if (scriptId === DEFAULT_SCRIPT_ID) return fetchBaseSurah(surahNumber);
+
+  const cacheKey = `${scriptId}:${surahNumber}`;
+  let request = scriptedSurahCache.get(cacheKey);
+  if (!request) {
+    request = Promise.all([fetchBaseSurah(surahNumber), loadScriptTexts(scriptId)])
+      .then(([base, script]) => {
+        const edition = base[0];
+        const texts = script.surahs[surahNumber - 1];
+        if (!texts || texts.length !== edition.ayahs.length) {
+          throw new Error(`Script ${scriptId} does not match surah ${surahNumber}`);
+        }
+        const next: SurahEdition = {
+          ...edition,
+          ayahs: edition.ayahs.map((ayah, index) => ({ ...ayah, text: texts[index] })),
+        };
+        if (surahNumber === 1 || surahNumber === 9) delete next.bismillah;
+        else next.bismillah = script.bismillah;
+        return [next, ...base.slice(1)];
+      })
+      .catch((error: unknown) => {
+        scriptedSurahCache.delete(cacheKey);
+        throw error;
+      });
+    scriptedSurahCache.set(cacheKey, request);
+  }
+  return request;
+}
+
 /** Text of one ayah. The data files are already clean (see tools/build_data.py), so it is used as is. */
 export function getAyahText(surah: SurahEdition[], ayahIndex: number): string {
   return surah[0].ayahs[ayahIndex].text;
@@ -52,6 +88,7 @@ export function getAyahText(surah: SurahEdition[], ayahIndex: number): string {
 export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 28,
   theme: 'system',
+  scriptId: DEFAULT_SCRIPT_ID,
   copyNumberStyle: 'plain',
   omitLastAyahNumber: true,
   copyReferenceStyle: 'indesignFootnote',
@@ -83,6 +120,9 @@ export function loadSettings(): AppSettings {
       fontSize: Number.isFinite(requestedFontSize)
         ? Math.min(56, Math.max(16, Math.round(requestedFontSize / 2) * 2))
         : DEFAULT_SETTINGS.fontSize,
+      scriptId: isQuranScriptId(parsed.scriptId)
+        ? parsed.scriptId
+        : DEFAULT_SETTINGS.scriptId,
       copyNumberStyle: COPY_STYLES.includes(parsed.copyNumberStyle as AppSettings['copyNumberStyle'])
         ? (parsed.copyNumberStyle as AppSettings['copyNumberStyle'])
         : DEFAULT_SETTINGS.copyNumberStyle,
@@ -333,23 +373,32 @@ function buildIndex(texts: string[][]): SearchIndex {
   return { texts, compact, joined: compact.map((surah) => surah.join('')), starts };
 }
 
-let searchIndexPromise: Promise<SearchIndex> | null = null;
+const searchIndexCache = new Map<QuranScriptId, Promise<SearchIndex>>();
 
-/** One small file, loaded once; searching afterwards needs no network and takes a few milliseconds. */
-export function loadSearchIndex(): Promise<SearchIndex> {
-  if (!searchIndexPromise) {
-    searchIndexPromise = fetch(`${import.meta.env.BASE_URL}data/search-index.json`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to load search index');
-        return res.json() as Promise<string[][]>;
-      })
-      .then(buildIndex)
-      .catch((err) => {
-        searchIndexPromise = null;
-        throw err;
-      });
+function fetchDefaultSearchIndex(): Promise<SearchIndex> {
+  return fetch(`${import.meta.env.BASE_URL}data/search-index.json`)
+    .then((res) => {
+      if (!res.ok) throw new Error('Failed to load search index');
+      return res.json() as Promise<string[][]>;
+    })
+    .then(buildIndex);
+}
+
+/** One file per script, loaded and indexed once; searching afterwards needs no network. */
+export function loadSearchIndex(scriptId: QuranScriptId = DEFAULT_SCRIPT_ID): Promise<SearchIndex> {
+  let request = searchIndexCache.get(scriptId);
+  if (!request) {
+    request = (
+      scriptId === DEFAULT_SCRIPT_ID
+        ? fetchDefaultSearchIndex()
+        : loadScriptTexts(scriptId).then((script) => buildIndex(script.surahs))
+    ).catch((error: unknown) => {
+      searchIndexCache.delete(scriptId);
+      throw error;
+    });
+    searchIndexCache.set(scriptId, request);
   }
-  return searchIndexPromise;
+  return request;
 }
 
 const MAX_AYAH_RESULTS = 200;

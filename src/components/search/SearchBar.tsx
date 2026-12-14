@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useDeferredValue, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Search, X, Loader2, BookOpen, FileText, History, Trash2, AlertTriangle, Lightbulb } from 'lucide-react';
-import type { SurahMeta } from '@/types/quran';
+import type { QuranScriptId, SurahMeta } from '@/types/quran';
 import {
   searchSurahNames,
   searchAyahs,
@@ -22,6 +22,8 @@ interface SearchBarProps {
   onNavigateSurah: (surahNumber: number, ayahNumber?: number, query?: string, record?: boolean) => void;
   /** Called when the search box becomes active so other panels can close. */
   onActivate?: () => void;
+  /** The displayed Quran script; search never searches a different text than the reader shows. */
+  scriptId: QuranScriptId;
 }
 
 /** With more results than this the query is probably what the user meant: no "did you mean" */
@@ -39,11 +41,15 @@ function warningText(w: ReferenceWarning, surahs: SurahMeta[]): string {
   return `«${w.value}» غير صالح: ${name} فيها ${w.max} آية وأرقام السور من ١ إلى ${surahs.length}.`;
 }
 
-export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onActivate }: SearchBarProps) {
+export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onActivate, scriptId }: SearchBarProps) {
   const [query, setQuery] = useState('');
-  const [index, setIndex] = useState<SearchIndex | null>(null);
-  const [indexError, setIndexError] = useState(false);
+  const [indexState, setIndexState] = useState<{ scriptId: QuranScriptId; index: SearchIndex } | null>(null);
+  const [indexErrorScript, setIndexErrorScript] = useState<QuranScriptId | null>(null);
   const [indexAttempt, setIndexAttempt] = useState(0);
+  // A loaded index is only used by the script it belongs to; a script change
+  // therefore never searches the previous text while the new index loads.
+  const index = indexState?.scriptId === scriptId ? indexState.index : null;
+  const indexError = indexErrorScript === scriptId;
   const [showResults, setShowResults] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'surahs' | 'ayahs'>('all');
   const [activeResultState, setActiveResultState] = useState<{
@@ -73,14 +79,18 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
     return () => window.removeEventListener('quran:focus-search', focusSearch);
   }, []);
 
-  // The index is one small file: load it right away so the first search is instant too.
+  // One index per script: load it right away so the first search is instant too.
   useEffect(() => {
     let active = true;
-    loadSearchIndex()
-      .then((loaded) => { if (active) setIndex(loaded); })
-      .catch(() => { if (active) setIndexError(true); });
+    loadSearchIndex(scriptId)
+      .then((loaded) => {
+        if (!active) return;
+        setIndexState({ scriptId, index: loaded });
+        setIndexErrorScript(null);
+      })
+      .catch(() => { if (active) setIndexErrorScript(scriptId); });
     return () => { active = false; };
-  }, [indexAttempt]);
+  }, [indexAttempt, scriptId]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -178,8 +188,8 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
     : null;
   const loadingIndex = !index && !indexError && query.trim() !== '';
   const retryIndex = () => {
-    setIndex(null);
-    setIndexError(false);
+    setIndexState(null);
+    setIndexErrorScript(null);
     setIndexAttempt((attempt) => attempt + 1);
   };
 
@@ -314,7 +324,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
     }
   };
 
-  const placeholder = 'ابحث أو اكتب 2:255';
+  const placeholder = 'البحث';
 
   function renderHighlighted(text: string) {
     const segments = getHighlightedSegments(text, deferredQuery);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, X, Trash2, BookOpen } from 'lucide-react';
-import type { SurahMeta } from '@/types/quran';
+import type { SurahMeta, QuranScriptId } from '@/types/quran';
 import { getBookmarks, removeBookmark, useBookmarksVersion, type BookmarkEntry } from '@/lib/bookmarks';
 import { fetchSurah, fetchSurahList } from '@/lib/quranData';
 import { trapFocus } from '@/lib/focusTrap';
@@ -9,6 +9,7 @@ interface BookmarksPanelProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (surahNumber: number, ayahNumber: number) => void;
+  scriptId: QuranScriptId;
 }
 
 interface SurahDisplayData {
@@ -16,7 +17,7 @@ interface SurahDisplayData {
   ayahs: string[];
 }
 
-export default function BookmarksPanel({ isOpen, onClose, onNavigate }
+export default function BookmarksPanel({ isOpen, onClose, onNavigate, scriptId }
   : BookmarksPanelProps) {
   useBookmarksVersion();
 
@@ -29,14 +30,17 @@ export default function BookmarksPanel({ isOpen, onClose, onNavigate }
   ]
     .sort((a, b) => a - b)
     .join(','); 
+  // The displayed ayah text follows the selected script, so a script change
+  // reloads the labels even when the bookmark list itself is unchanged.
+  const loadKey = `${scriptId}:${surahNumbersKey}`;
   const [loadState, setLoadState] = useState<
     | { key: string; status: 'loaded'; data: Record<number, SurahDisplayData> }
     | { key: string; status: 'error' }
     | null
   >(null);
-  const loading = Boolean(isOpen && surahNumbersKey && loadState?.key !== surahNumbersKey);
-  const loadError = Boolean(surahNumbersKey && loadState?.key === surahNumbersKey && loadState.status === 'error');
-  const displaySurahData = loadState?.key === surahNumbersKey && loadState.status === 'loaded'
+  const loading = Boolean(isOpen && surahNumbersKey && loadState?.key !== loadKey);
+  const loadError = Boolean(surahNumbersKey && loadState?.key === loadKey && loadState.status === 'error');
+  const displaySurahData = loadState?.key === loadKey && loadState.status === 'loaded'
     ? loadState.data
     : {};
   const dialogRef = useRef<HTMLElement>(null);
@@ -69,7 +73,7 @@ export default function BookmarksPanel({ isOpen, onClose, onNavigate }
       fetchSurahList(),
       ...numbers.map(async (number) => ({
         number,
-        data: await fetchSurah(number),
+        data: await fetchSurah(number, scriptId),
       })),
     ])
       .then((results) => {
@@ -96,16 +100,16 @@ export default function BookmarksPanel({ isOpen, onClose, onNavigate }
           }
         }
   
-        setLoadState({ key: surahNumbersKey, status: 'loaded', data: next });
+        setLoadState({ key: loadKey, status: 'loaded', data: next });
       })
       .catch(() => {
-        if (active) setLoadState({ key: surahNumbersKey, status: 'error' });
+        if (active) setLoadState({ key: loadKey, status: 'error' });
       });
   
     return () => {
       active = false;
     };
-  }, [isOpen, surahNumbersKey]);
+  }, [isOpen, loadKey, surahNumbersKey, scriptId]);
   
   const handleRemove = (surahNumber: number, ayahNumber: number) => {
     removeBookmark(surahNumber, ayahNumber);
