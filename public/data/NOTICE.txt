@@ -13,3 +13,8 @@ QURAN TEXT
   quran-uthmani and quran-uthmani-min. Their own pause marks and annotation signs are preserved. In each, the
   repeated Bismillah prefix of the first ayah (2-114 except 9) is moved to the heading, using that script's 1:1
   text; no other word or letter is changed.
+
+FONTS
+  KFGQPC Uthmanic Script HAFS is used for the default text.
+  Amiri (Copyright 2012-2026 Aliftype, SIL Open Font License 1.1) is used for the Tanzil Uthmani bundles:
+  https://github.com/aliftype/amiri

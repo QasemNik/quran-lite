@@ -78,6 +78,11 @@ export default function App() {
     return () => media.removeEventListener('change', applyTheme);
   }, [settings.theme]);
 
+  // Tanzil's Uthmani bundles need Amiri; the default/simple text keeps the KFGQPC font.
+  useEffect(() => {
+    document.documentElement.dataset.quranScript = settings.scriptId;
+  }, [settings.scriptId]);
+
   // Load the surah catalogue independently so a failure can be retried without a page refresh.
   useEffect(() => {
     let active = true;
