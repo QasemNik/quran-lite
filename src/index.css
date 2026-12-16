@@ -10,11 +10,17 @@
   font-display: swap;
 }
 
-/* Tanzil's Uthmani SQL uses the standard Quranic annotation range, which the
-   KFGQPC font above renders with a different mark encoding. Amiri covers it. */
 @font-face {
   font-family: 'Amiri';
   src: url('./assets/Amiri-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Scheherazade New';
+  src: url('./assets/ScheherazadeNew-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -68,11 +74,8 @@ body {
 }
 
 .font-quran {
-  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri', 'Scheherazade New', serif;
-}
-
-[data-quran-script^="uthmani"] .font-quran {
-  font-family: 'Amiri', 'Scheherazade New', serif;
+  /* Stable application-wide Arabic UI face; the user's Quran font is scoped to AyahRow text only. */
+  font-family: 'KFGQPC Uthmanic Script HAFS';
 }
 
 /* Arabic UI text fallback */
@@ -114,10 +117,6 @@ body {
   vertical-align: middle;
   unicode-bidi: isolate;
   flex-shrink: 0;
-}
-
-[data-quran-script^="uthmani"] .ayah-number {
-  font-family: 'Amiri', serif;
 }
 
 /* Selection highlight */

@@ -18,6 +18,7 @@ import { Section, Toggle } from '@/components/settings/SettingsPrimitives';
 import ThemeSelect from '@/components/ThemeSelect';
 import { trapFocus } from '@/lib/focusTrap';
 import { QURAN_SCRIPTS } from '@/lib/quranScripts';
+import { QURAN_FONTS, getQuranFontFamily } from '@/lib/quranFonts';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -30,8 +31,11 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const scriptPopupRef = useRef<HTMLDivElement>(null);
+  const fontPopupRef = useRef<HTMLDivElement>(null);
   const [scriptPopupRequested, setScriptPopupRequested] = useState(false);
+  const [fontPopupRequested, setFontPopupRequested] = useState(false);
   const scriptPopupOpen = isOpen && scriptPopupRequested;
+  const fontPopupOpen = isOpen && fontPopupRequested;
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -71,6 +75,32 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [scriptPopupOpen]);
+
+  useEffect(() => {
+    if (!fontPopupOpen) return;
+    const popup = fontPopupRef.current;
+    const firstChecked = popup?.querySelector<HTMLInputElement>('input[name="quranFont"]:checked');
+    (firstChecked ?? popup?.querySelector<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!fontPopupRef.current?.contains(event.target as Node)) {
+        setFontPopupRequested(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setFontPopupRequested(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [fontPopupOpen]);
 
   const update = (patch: Partial<AppSettings>) => onChange({ ...settings, ...patch });
 
@@ -121,6 +151,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
     ];
 
   const selectedScript = QURAN_SCRIPTS.find((script) => script.id === settings.scriptId) ?? QURAN_SCRIPTS[0];
+  const selectedFont = QURAN_FONTS.find((font) => font.id === settings.quranFontId) ?? QURAN_FONTS[0];
 
   return (
     <>
@@ -283,7 +314,10 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
                 aria-haspopup="dialog"
                 aria-expanded={scriptPopupOpen}
                 aria-controls="quran-script-popup"
-                onClick={() => setScriptPopupRequested((open) => !open)}
+                onClick={() => {
+                  setFontPopupRequested(false);
+                  setScriptPopupRequested((open) => !open);
+                }}
                 className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg border text-right transition-smooth ${
                   scriptPopupOpen
                     ? 'border-(--accent) bg-(--accent)/5'
@@ -293,11 +327,49 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-medium">{selectedScript.name}</span>
                   <span className="mt-0.5 block text-xs text-(--text-secondary)">{selectedScript.hint}</span>
-                  <span className="mt-2 block font-quran text-base leading-relaxed text-(--text-primary)" dir="rtl">
+                  <span
+                    className="mt-2 block text-base leading-relaxed text-(--text-primary)"
+                    dir="rtl"
+                    style={{ fontFamily: getQuranFontFamily(settings.quranFontId, selectedScript.id) }}
+                  >
                     {selectedScript.preview}
                   </span>
                 </span>
                 <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-(--text-secondary) transition-transform ${scriptPopupOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+          </Section>
+
+          {/* Quran font */}
+          <Section title="الخط" icon={Type}>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={fontPopupOpen}
+                aria-controls="quran-font-popup"
+                onClick={() => {
+                  setScriptPopupRequested(false);
+                  setFontPopupRequested((open) => !open);
+                }}
+                className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg border text-right transition-smooth ${
+                  fontPopupOpen
+                    ? 'border-(--accent) bg-(--accent)/5'
+                    : 'border-(--border) hover:bg-(--bg-secondary)'
+                }`}
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium">{selectedFont.name}</span>
+                  <span className="mt-0.5 block text-xs text-(--text-secondary)">{selectedFont.hint}</span>
+                  <span
+                    className="mt-2 block text-base leading-relaxed text-(--text-primary)"
+                    dir="rtl"
+                    style={{ fontFamily: getQuranFontFamily(settings.quranFontId, settings.scriptId) }}
+                  >
+                    {selectedFont.preview}
+                  </span>
+                </span>
+                <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-(--text-secondary) transition-transform ${fontPopupOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
           </Section>
@@ -415,7 +487,84 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
                           {active && <Check className="h-4 w-4 mt-0.5 shrink-0 text-(--accent)" />}
                         </span>
                         <span className="mt-0.5 block text-xs text-(--text-secondary)">{option.hint}</span>
-                        <span className="mt-1.5 block font-quran text-sm leading-relaxed text-(--text-primary)" dir="rtl">
+                        <span
+                          className="mt-1.5 block text-sm leading-relaxed text-(--text-primary)"
+                          dir="rtl"
+                          style={{ fontFamily: getQuranFontFamily(settings.quranFontId, option.id) }}
+                        >
+                          {option.preview}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {fontPopupOpen && (
+          <div className="fixed inset-0 z-20 flex items-center justify-center p-4" dir="rtl">
+            <button
+              type="button"
+              aria-label="إغلاق قائمة الخط"
+              className="absolute inset-0"
+              style={{ background: 'var(--overlay)' }}
+              onClick={() => setFontPopupRequested(false)}
+            />
+            <div
+              ref={fontPopupRef}
+              id="quran-font-popup"
+              role="dialog"
+              aria-modal="true"
+              aria-label="اختيار الخط"
+              className="relative z-10 w-full max-w-[18.5rem] rounded-2xl border border-(--border) bg-(--bg-card) p-3 shadow-2xl"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <span className="text-sm font-semibold text-(--text-primary)">الخط</span>
+                <button
+                  type="button"
+                  aria-label="إغلاق قائمة الخط"
+                  onClick={() => setFontPopupRequested(false)}
+                  className="rounded-md p-1 text-(--text-secondary) hover:bg-(--bg-secondary) transition-smooth"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div role="radiogroup" aria-label="الخط" className="max-h-[min(60vh,26rem)] space-y-1.5 overflow-y-auto">
+                {QURAN_FONTS.map((option) => {
+                  const active = settings.quranFontId === option.id;
+                  return (
+                    <label
+                      key={option.id}
+                      className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-smooth ${
+                        active
+                          ? 'border-(--accent) bg-(--accent)/5'
+                          : 'border-(--border) hover:bg-(--bg-secondary)'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="quranFont"
+                        value={option.id}
+                        checked={active}
+                        onChange={() => {
+                          update({ quranFontId: option.id });
+                          setFontPopupRequested(false);
+                        }}
+                        className="mt-1 accent-(--accent)"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="block text-sm font-medium">{option.name}</span>
+                          {active && <Check className="h-4 w-4 mt-0.5 shrink-0 text-(--accent)" />}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-(--text-secondary)">{option.hint}</span>
+                        <span
+                          className="mt-1.5 block text-sm leading-relaxed text-(--text-primary)"
+                          dir="rtl"
+                          style={{ fontFamily: getQuranFontFamily(option.id, settings.scriptId) }}
+                        >
                           {option.preview}
                         </span>
                       </span>

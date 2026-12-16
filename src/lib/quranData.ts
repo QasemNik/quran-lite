@@ -1,5 +1,6 @@
 import type { SurahMeta, SurahEdition, AppSettings, QuranScriptId } from '@/types/quran';
 import { DEFAULT_SCRIPT_ID, isQuranScriptId, loadScriptTexts } from './quranScripts';
+import { DEFAULT_QURAN_FONT_ID, normalizeQuranFontId } from './quranFonts';
 
 let surahListPromise: Promise<SurahMeta[]> | null = null;
 const surahCache = new Map<number, Promise<SurahEdition[]>>();
@@ -89,6 +90,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 28,
   theme: 'system',
   scriptId: DEFAULT_SCRIPT_ID,
+  quranFontId: DEFAULT_QURAN_FONT_ID,
   copyNumberStyle: 'plain',
   omitLastAyahNumber: true,
   copyReferenceStyle: 'indesignFootnote',
@@ -123,6 +125,8 @@ export function loadSettings(): AppSettings {
       scriptId: isQuranScriptId(parsed.scriptId)
         ? parsed.scriptId
         : DEFAULT_SETTINGS.scriptId,
+      quranFontId: normalizeQuranFontId(parsed.quranFontId)
+        ?? DEFAULT_SETTINGS.quranFontId,
       copyNumberStyle: COPY_STYLES.includes(parsed.copyNumberStyle as AppSettings['copyNumberStyle'])
         ? (parsed.copyNumberStyle as AppSettings['copyNumberStyle'])
         : DEFAULT_SETTINGS.copyNumberStyle,

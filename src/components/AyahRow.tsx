@@ -2,6 +2,7 @@ import { memo, useState, useCallback, useEffect, type MouseEvent as ReactMouseEv
 import { Copy, Check, Bookmark, BookmarkCheck, Eye, FileImage } from 'lucide-react';
 import type { SurahEdition, AppSettings } from '@/types/quran';
 import { getAyahText, getHighlightedSegments } from '@/lib/quranData';
+import { getQuranFontFamily } from '@/lib/quranFonts';
 import { toggleBookmark } from '@/lib/bookmarks';
 import { createAyahCopyPayload, copyAyahPayload } from '@/lib/copyText';
 import type { PageTarget } from '@/lib/pageImages';
@@ -129,15 +130,20 @@ function AyahRow({
         <div className="min-w-0 flex-1">
           {/* Arabic text with verse number at the end */}
           <p
-            className="quran-text mb-2 font-quran text-(--text-primary)"
+            className="quran-text mb-2 text-(--text-primary)"
             style={{ fontSize: `${settings.fontSize}px` }}
             dir="rtl"
           >
-            <span data-arabic-text="" className="inline" data-ayah={ayahNumber}>
+            <span
+              data-arabic-text=""
+              className="inline"
+              data-ayah={ayahNumber}
+              style={{ fontFamily: getQuranFontFamily(settings.quranFontId, settings.scriptId) }}
+            >
               {renderArabicText()}
             </span>
             <span
-              className="ayah-number mx-1 inline whitespace-nowrap select-none font-quran"
+              className="ayah-number mx-1 inline whitespace-nowrap select-none"
               dir="rtl"
               aria-label={`الآية ${ayahNumber}`}
               style={{ fontSize: `${settings.fontSize}px` }}
