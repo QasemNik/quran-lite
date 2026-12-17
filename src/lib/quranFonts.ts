@@ -14,29 +14,29 @@ export const DEFAULT_QURAN_FONT_ID: QuranFontId = 'kfgqpc-hafs';
 export const QURAN_FONTS: QuranFontOption[] = [
   {
     id: 'kfgqpc-hafs',
-    name: 'KFGQPCUthmanic HAFS',
-    hint: 'الخط الافتراضي',
+    name: 'Uthmanic HAFS (الافتراضي)',
+    hint: 'الحفص - العثماني',
     preview: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
     fontFamily: "'KFGQPC Uthmanic Script HAFS'",
   },
   {
     id: 'amiri',
     name: 'Amiri',
-    hint: 'خط أميري',
+    hint: 'النسخ التراثي - أميري',
     preview: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
     fontFamily: "'Amiri'",
   },
   {
     id: 'amiri-quran',
     name: 'KFGQPCUthmanic naskh',
-    hint: 'خط نسخ',
+    hint: ' خط النسخ - العثماني',
     preview: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
     fontFamily: "'Scheherazade New'",
   },
   {
     id: 'scheherazade',
     name: 'Scheherazade',
-    hint: 'خط نسخي مفتوح المصدر',
+    hint: 'النسخ المفتوح - شهرزاد',
     preview: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
     fontFamily: "'Scheherazade New'",
   },
@@ -60,6 +60,10 @@ export function normalizeQuranFontId(value: unknown): QuranFontId | null {
 
 /** The selected font applies to Quran text only. */
 export function getQuranFontFamily(id: QuranFontId, scriptId: QuranScriptId): string {
-  void scriptId;
+  // Tanzil Uthmani scripts use standard Unicode Quranic marks; KFGQPC HAFS uses a
+  // different glyph encoding, so use Amiri for that combination without changing data.
+  if (id === 'kfgqpc-hafs' && (scriptId === 'uthmani' || scriptId === 'uthmani-min')) {
+    return "'Amiri'";
+  }
   return getQuranFontOption(id).fontFamily;
 }

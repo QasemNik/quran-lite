@@ -34,7 +34,9 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
   const fontPopupRef = useRef<HTMLDivElement>(null);
   const [scriptPopupRequested, setScriptPopupRequested] = useState(false);
   const [fontPopupRequested, setFontPopupRequested] = useState(false);
+  const [fontSizeRequested, setFontSizeRequested] = useState(false);
   const scriptPopupOpen = isOpen && scriptPopupRequested;
+  const fontSizeOpen = isOpen && fontSizeRequested;
   const fontPopupOpen = isOpen && fontPopupRequested;
 
   useEffect(() => {
@@ -206,37 +208,63 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
 
        
           {/* Change Font Size */}
-          <Section title="حجم النص" icon={Type}>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => update({ fontSize: Math.max(16, settings.fontSize - 2) })}
-                className="w-10 h-10 rounded-lg border border-var(--border) flex items-center justify-center hover:bg-(--border-light) transition-smooth"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <div className="flex-1 text-center">
-                <span className="text-2xl font-bold text-(--accent)">{settings.fontSize}</span>
-                <span className="text-xs text-(--text-secondary) mr-1">px</span>
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Type className="h-4 w-4 text-(--text-secondary)" />
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-(--text-secondary)">
+                  حجم النص
+                </h3>
               </div>
               <button
-                onClick={() => update({ fontSize: Math.min(56, settings.fontSize + 2) })}
-                className="w-10 h-10 rounded-lg border border-var(--border) flex items-center justify-center hover:bg-(--border-light) transition-smooth"
+                type="button"
+                onClick={() => setFontSizeRequested((open) => !open)}
+                aria-expanded={fontSizeOpen}
+                aria-controls="font-size-panel"
+                aria-label={fontSizeOpen ? 'إخفاء حجم النص' : 'إظهار حجم النص'}
+                className="rounded-md p-1 text-(--text-secondary) hover:bg-(--border-light) transition-smooth"
               >
-                <Plus className="w-4 h-4" />
+                <ChevronDown className={`h-4 w-4 transition-transform ${fontSizeOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
-            <div className="mt-2">
-              <input
-                type="range"
-                min={16}
-                max={56}
-                step={2}
-                value={settings.fontSize}
-                onChange={(e) => update({ fontSize: Number(e.target.value) })}
-                className="w-full accent-(--accent)"
-              />
-            </div>
-          </Section>
+
+            {fontSizeOpen && (
+              <div id="font-size-panel" className="rounded-xl border border-(--border) bg-(--bg-secondary) p-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => update({ fontSize: Math.max(16, settings.fontSize - 2) })}
+                    className="w-10 h-10 rounded-lg border border-var(--border) flex items-center justify-center hover:bg-(--border-light) transition-smooth"
+                    aria-label="تصغير حجم النص"
+                  >
+                    <Minus className="w-4 h-4"/>
+                  </button>
+                  <div className="flex-1 text-center">
+                    <span className="text-2xl font-bold text-(--accent)">{settings.fontSize}</span>
+                    <span className="text-xs text-(--text-secondary) mr-1">px</span>
+                  </div>
+                  <button
+                    onClick={() => update({ fontSize: Math.min(56, settings.fontSize + 2) })}
+                    className="w-10 h-10 rounded-lg border border-var(--border) flex items-center justify-center hover:bg-(--border-light) transition-smooth"
+                    aria-label="تكبير حجم النص"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="mt-2">
+                  <input
+                    type="range"
+                    min={16}
+                    max={56}
+                    step={2}
+                    value={settings.fontSize}
+                    onChange={(e) => update({ fontSize: Number(e.target.value) })}
+                    className="w-full accent-(--accent)"
+                    aria-label="حجم النص"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
 
           {/* Brackets around copied ayahs */}
           <Section title="الأقواس" icon={Copy}>
