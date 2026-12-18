@@ -46,7 +46,7 @@ export default function UpdatePage({
     <div
       dir="rtl"
       lang="ar"
-      className="fixed inset-0 z-60 flex items-center justify-center p-6"
+      className="fixed inset-0 z-100 flex items-center justify-center p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="update-dialog-title"
