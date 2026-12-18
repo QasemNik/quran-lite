@@ -35,11 +35,11 @@ export function ReaderErrorState({
   return (
     <div className="flex flex-1 items-center justify-center p-8">
       <div className="text-center">
-        <p className="mb-3 text-red-600" role="alert">{message}</p>
+        <p className="mb-3 text-(--danger)" role="alert">{message}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm text-white"
+          className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm text-(--accent-contrast)"
         >
           {'إعادة المحاولة'}
         </button>

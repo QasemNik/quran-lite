@@ -219,7 +219,7 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, onNavigat
                 <div
                   className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-semibold ${
                     isActive
-                      ? 'bg-(--accent) text-white shadow-sm group-hover:brightness-110'
+                      ? 'bg-(--accent) text-(--accent-contrast) shadow-sm group-hover:brightness-110'
                       : keyboardActiveSurahNumber === surah.number
                         ? 'bg-(--accent)/15 text-(--accent)'
                         : 'bg-(--border-light) text-(--text-secondary) group-hover:bg-(--accent)/15 group-hover:text-(--accent)'

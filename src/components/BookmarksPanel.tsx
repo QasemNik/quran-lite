@@ -181,7 +181,7 @@ export default function BookmarksPanel({ isOpen, onClose, onNavigate, scriptId }
           ) : (
             <div className="p-2">
               {loading && <p className="px-3 py-2 text-xs text-(--text-secondary)" role="status">{'جارٍ تحميل الآيات…'}</p>}
-              {loadError && <p className="px-3 py-2 text-xs text-amber-700" role="alert">{'تعذّر تحميل بعض الآيات؛ يمكنك الانتقال إليها بأرقامها.'}</p>}
+              {loadError && <p className="px-3 py-2 text-xs text-(--danger)" role="alert">{'تعذّر تحميل بعض الآيات؛ يمكنك الانتقال إليها بأرقامها.'}</p>}
               {bookmarks.map((bm: BookmarkEntry) => {
                 const detail = displaySurahData[bm.surahNumber];
                 const name = detail?.meta.name ?? `سورة ${bm.surahNumber}`;
@@ -216,10 +216,10 @@ export default function BookmarksPanel({ isOpen, onClose, onNavigate, scriptId }
                     <button
                       type="button"
                       onClick={() => handleRemove(bm.surahNumber, bm.ayahNumber)}
-                      className="shrink-0 p-1.5 rounded-lg hover:bg-red-500/10 transition-smooth opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100  focus-visible:outline-2 focus-visible:outline-(--accent)"
+                      className="shrink-0 p-1.5 rounded-lg hover:bg-(--danger-hover) transition-smooth opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100  focus-visible:outline-2 focus-visible:outline-(--accent)"
                       aria-label={`حذف علامة الآية ${bm.ayahNumber}`}
                     >
-                      <Trash2 className="w-4 h-4 text-red-500" />
+                      <Trash2 className="w-4 h-4 text-(--danger)" />
                     </button>
                   </div>
                 );

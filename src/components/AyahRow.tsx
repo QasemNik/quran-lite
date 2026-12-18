@@ -119,9 +119,9 @@ function AyahRow({
       data-ayah-row={ayahNumber}
       data-selected={selected ? 'true' : 'false'}
       className={`group cursor-pointer rounded-xl transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-(--accent) focus-visible:outline-offset-2 ${targetHighlight
-        ? 'bg-amber-100/60 dark:bg-amber-900/20 ring-2 ring-amber-400/50'
+        ? 'bg-(--search-highlight-bg) ring-1 ring-(--highlight)/45'
         : selected
-          ? 'bg-(--accent)/8 ring-1 ring-(--accent)/20'
+          ? 'bg-(--selection-bg) ring-1 ring-(--accent)/35'
           : ''
         }`}
     >
@@ -130,7 +130,7 @@ function AyahRow({
         <div className="min-w-0 flex-1">
           {/* Arabic text with verse number at the end */}
           <p
-            className="quran-text mb-2 text-(--text-primary)"
+            className="quran-text mb-2"
             style={{ fontSize: `${settings.fontSize}px` }}
             dir="rtl"
           >

@@ -198,7 +198,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
           {/* Theme */}
           <Section
             title="المظهر"
-            icon={settings.theme === 'dark' ? Moon : settings.theme === 'system' ? Monitor : Sun}
+            icon={settings.theme === 'system' ? Monitor : settings.theme === 'light' ? Sun : Moon}
           >
             <ThemeSelect
               theme={settings.theme}
@@ -450,10 +450,10 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
               target="_blank"
               rel="noreferrer"
               className="inline rounded px-1 -mx-1 text-(--accent-dark)
-             dark:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)]
+             dark:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] pine-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] lapis-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] spiritual-green:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)]
              bg-[color-mix(in_srgb,var(--accent)_20%,transparent)]"
             >
-              Tanzil Project – tanzil.net
+              tanzil.net
             </a>
           </div>
         </div>

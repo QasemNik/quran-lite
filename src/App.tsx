@@ -499,7 +499,7 @@ export default function App() {
       {copyStatus && (
         <div
           className={`fixed  bottom-21.5 right-6 z-110 w-fit max-w-[calc(100vw-2rem)] max-h-[40vh] overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-(--border) bg-(--bg-card) px-4 py-3 text-sm leading-6 shadow-xl
-            ${copyStatus.success ? 'border-(--accent)' : 'border-amber-400'}`}
+            ${copyStatus.success ? 'border-(--accent)' : 'border-(--danger)'}`}
           dir="auto"
           role={copyStatus.success ? 'status' : 'alert'}
           aria-live={copyStatus.success ? 'polite' : 'assertive'}

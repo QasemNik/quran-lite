@@ -96,7 +96,7 @@ export default function UpdatePage({
               ref={primaryRef}
               type="button"
               onClick={close}
-              className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-white transition-smooth hover:bg-(--accent-dark)"
+              className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--accent-contrast) transition-smooth hover:bg-(--accent-dark)"
             >
               حسناً
             </button>
@@ -106,7 +106,7 @@ export default function UpdatePage({
                 ref={primaryRef}
                 type="button"
                 onClick={handleUpdate}
-                className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-white transition-smooth hover:bg-(--accent-dark)"
+                className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--accent-contrast) transition-smooth hover:bg-(--accent-dark)"
               >
                 تحديث الآن
               </button>

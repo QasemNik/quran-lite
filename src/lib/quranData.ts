@@ -116,9 +116,16 @@ export function loadSettings(): AppSettings {
     const requestedFontSize = Number(parsed.fontSize);
     const settings: AppSettings = {
       // This edition ships with the Arabic interface only.
-      theme: parsed.theme === 'dark' || parsed.theme === 'light' || parsed.theme === 'system'
-        ? parsed.theme
-        : DEFAULT_SETTINGS.theme,
+      theme:
+        parsed.theme === 'dark' ||
+        parsed.theme === 'light' ||
+        parsed.theme === 'system' ||
+        parsed.theme === 'pine-night' ||
+        parsed.theme === 'lapis-night' ||
+        parsed.theme === 'spiritual-green' ||
+        parsed.theme === 'spiritual-green-light'
+          ? parsed.theme
+          : DEFAULT_SETTINGS.theme,
       fontSize: Number.isFinite(requestedFontSize)
         ? Math.min(56, Math.max(16, Math.round(requestedFontSize / 2) * 2))
         : DEFAULT_SETTINGS.fontSize,

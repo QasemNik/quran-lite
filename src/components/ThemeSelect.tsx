@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronDown, Gem, Leaf, Monitor, Moon, Sprout, Sun, TreePine } from 'lucide-react';
 import type { Theme } from '@/types/quran';
-import { resolveTheme } from '@/lib/theme';
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'فاتح', Icon: Sun },
   { value: 'dark', label: 'داكن', Icon: Moon },
+  { value: 'pine-night', label: 'صنوبر', Icon: TreePine },
+  { value: 'lapis-night', label: 'لازوردي', Icon: Gem },
+  { value: 'spiritual-green', label: 'أخضر', Icon: Leaf },
+  { value: 'spiritual-green-light', label: 'الزمرد المشرق', Icon: Sprout },
   { value: 'system', label: 'حسب النظام', Icon: Monitor },
-] as const;
+] as const satisfies ReadonlyArray<{
+  value: Theme;
+  label: string;
+  Icon: typeof Sun;
+}>;
 
 interface ThemeSelectProps {
   theme: Theme;
@@ -15,15 +24,19 @@ interface ThemeSelectProps {
   compact?: boolean;
 }
 
-/** Dropdown used for the three appearance modes, both in settings and in the header. */
+/** Dropdown used for appearance modes, both in settings and in the header. */
 export default function ThemeSelect({ theme, onChange, compact = false }: ThemeSelectProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -36,25 +49,39 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
     };
   }, [open]);
 
-  const current = THEME_OPTIONS.find((option) => option.value === theme) ?? THEME_OPTIONS[2];
+  useEffect(() => {
+    if (!open) return;
+    const updatePosition = () => {
+      const btn = buttonRef.current;
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect();
+      setMenuStyle(
+        compact
+          ? { position: 'fixed', top: rect.bottom + 4, left: rect.left, minWidth: 160, zIndex: 110 }
+          : { position: 'fixed', top: rect.bottom + 4, left: rect.left, width: rect.width, zIndex: 110 },
+      );
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, compact]);
+
+  const current = THEME_OPTIONS.find((option) => option.value === theme) ?? THEME_OPTIONS[THEME_OPTIONS.length - 1];
   const CurrentIcon = current.Icon;
 
   return (
     <div ref={rootRef} className={compact ? 'relative' : 'relative w-full'}>
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => {
-          if (compact) {
-            // In compact header mode, click toggles light/dark directly.
-            const next = resolveTheme(theme) === 'light' ? 'dark' : 'light';
-            onChange(next);
-            return;
-          }
-          setOpen((value) => !value);
-        }}
+        onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={compact ? 'تغيير المظهر' : 'اختيار المظهر'}
+       aria-label={compact ? 'تغيير المظهر' : 'اختيار المظهر'}
         data-tooltip={compact ? 'المظهر' : undefined}
         className={compact
           ? 'tooltip flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-smooth hover:bg-(--border-light) sm:h-9 sm:w-9'
@@ -75,11 +102,13 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
         )}
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
+          ref={menuRef}
           role="listbox"
-          aria-label="المظهر"
-          className={`absolute z-60 mt-1 min-w-36 overflow-hidden rounded-lg border border-(--border) bg-(--bg-card) p-1 shadow-xl ${compact ? 'left-0' : 'inset-x-0'}`}
+          aria-label={'المظهر'}
+          style={menuStyle}
+          className="min-w-40 overflow-hidden rounded-lg border border-(--border) bg-(--bg-card) p-1 shadow-xl"
         >
           {THEME_OPTIONS.map((option) => {
             const Icon = option.Icon;
@@ -104,7 +133,8 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
               </button>
             );
           })}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

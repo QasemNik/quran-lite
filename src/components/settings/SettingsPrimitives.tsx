@@ -40,7 +40,7 @@ export function Toggle({
       onClick={onClick}
       aria-pressed={active}
       className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-smooth ${active
-        ? 'border-(--accent) bg-(--accent) text-white'
+        ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)'
         : 'border-(--border) hover:bg-(--border-light)'
       }`}
     >

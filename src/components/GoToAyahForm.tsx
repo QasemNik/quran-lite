@@ -1,6 +1,6 @@
 import {
-  useEffect, useId, useMemo, useRef, useState,
-  type FormEvent, type KeyboardEvent, type Ref,
+  SyntheticEvent, useEffect, useId, useMemo, useRef, useState,
+   type KeyboardEvent, type Ref,
 } from 'react';
 import { ArrowLeft, Check, ChevronDown, X } from 'lucide-react';
 import type { SurahMeta } from '@/types/quran';
@@ -170,22 +170,29 @@ export default function GoToAyahForm({
 
     if (event.key === 'Tab') setListOpen(false);
   };
+const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+  event.preventDefault();
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedSurah) {
-      setError('اختر سورة أولاً.');
-      return;
-    }
-    const ayahNumber = parseJumpNumber(ayahValue);
-    if (ayahNumber === null || ayahNumber < 1 || ayahNumber > selectedSurah.numberOfAyahs) {
-      setError(`رقم الآية يجب أن يكون بين ١ و ${selectedSurah.numberOfAyahs}.`);
-      return;
-    }
-    setError('');
-    setAyahValue('');
-    onNavigate(selectedSurah.number, ayahNumber);
-  };
+  if (!selectedSurah) {
+    setError('اختر سورة أولاً.');
+    return;
+  }
+
+  const ayahNumber = parseJumpNumber(ayahValue);
+
+  if (
+    ayahNumber === null ||
+    ayahNumber < 1 ||
+    ayahNumber > selectedSurah.numberOfAyahs
+  ) {
+    setError(`رقم الآية يجب أن يكون بين ١ و ${selectedSurah.numberOfAyahs}.`);
+    return;
+  }
+
+  setError('');
+  setAyahValue('');
+  onNavigate(selectedSurah.number, ayahNumber);
+};
 
   return (
     <form
@@ -277,7 +284,7 @@ export default function GoToAyahForm({
                       }`}
                     >
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-[10px] font-semibold ${
-                        isSelected ? 'bg-(--accent) text-white' : 'bg-(--border-light) text-(--text-secondary)'
+                        isSelected ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--border-light) text-(--text-secondary)'
                       }`}
                       >
                         {isSelected ? <Check className="h-3 w-3" /> : surah.number}
@@ -326,14 +333,14 @@ export default function GoToAyahForm({
           type="submit"
           aria-label="انتقال"
           data-tooltip="انتقال"
-          className="tooltip flex h-[34px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-(--accent) text-white transition-smooth hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent)"
+          className="tooltip flex h-[34px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-(--accent) text-(--accent-contrast) transition-smooth hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent)"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
       </div>
 
       {error && (
-        <p role="alert" className="mt-1.5 text-[11px] leading-4 text-red-500">
+        <p role="alert" className="mt-1.5 text-[11px] leading-4 text-(--danger)">
           {error}
         </p>
       )}

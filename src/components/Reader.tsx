@@ -309,7 +309,8 @@ export default function Reader({
     return () => {
       document.removeEventListener('copy', onCopy);
     };
-  }, [clickedAyahCopy, readerShortcutsBlocked, settings.copyNumberStyle, settings.omitLastAyahNumber, settings.copyReferenceStyle, settings.copyAyahBracketStyle, surahMeta?.name]);
+  }, [clickedAyahCopy, readerShortcutsBlocked,
+    settings.copyNumberStyle, settings.omitLastAyahNumber, settings.copyReferenceStyle, settings.copyAyahBracketStyle, surahMeta?.name]);
 
   // Keyboard navigation is scoped to the reader and never hijacks typing,
   // native text selection, or controls elsewhere in the application.
@@ -690,7 +691,7 @@ export default function Reader({
      </div>
       )}
       {error && surahData && (
-        <div className="flex items-center justify-center gap-3 px-4 py-2 text-xs text-red-600" role="alert">
+        <div className="flex items-center justify-center gap-3 px-4 py-2 text-xs text-(--danger)" role="alert">
           <span>تعذّر تحميل السور</span>
           <button type="button" onClick={onRetry} className="cursor-pointer underline underline-offset-2">
             إعادة المحاولة
@@ -730,7 +731,9 @@ export default function Reader({
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void handleCopySelectedAyahs()}
-            className="cursor-pointer inline-flex items-center mb-7 gap-2 rounded-full bg-(--accent) px-4  py-2.5 text-sm font-medium text-white shadow-lg transition-smooth hover:brightness-110  focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+            className="cursor-pointer inline-flex items-center mb-7 gap-2 rounded-full bg-(--accent) px-4  
+            py-2.5 text-sm font-medium text-(--accent-contrast) shadow-lg transition-smooth hover:brightness-110
+            focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
           >
             <Copy className="h-4 w-4" />
             {selectionCopy

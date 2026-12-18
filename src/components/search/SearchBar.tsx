@@ -386,7 +386,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
             </span>
             <button
               onClick={() => { clearHistory(); setActiveHistoryIndex(-1); }}
-              className="flex items-center gap-1 text-xs text-(--text-secondary) hover:text-red-600 transition-smooth"
+              className="flex items-center gap-1 text-xs text-(--text-secondary) hover:text-(--danger) transition-smooth"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {'حذف الكل'}
@@ -409,14 +409,14 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
                     <div className="text-xs text-(--text-secondary) mb-0.5">
                       {surahs[entry.surah - 1]?.name} · {entry.surah}:{entry.ayah}
                     </div>
-                    <p className="font-quran text-sm text-(--text-primary) truncate" dir="rtl">
+                    <p className="font-quran text-sm text-(--quran-text) truncate" dir="rtl">
                       {index?.texts[entry.surah - 1]?.[entry.ayah - 1] ?? entry.query}
                     </p>
                   </button>
                   <button
                     onClick={() => removeHistory(entry.surah, entry.ayah)}
                     aria-label="حذف من السجل"
-                    className="px-3 text-(--text-secondary) hover:text-red-600 transition-smooth focus-visible:outline-2 focus-visible:outline-(--accent)"
+                    className="px-3 text-(--text-secondary) hover:text-(--danger) transition-smooth focus-visible:outline-2 focus-visible:outline-(--accent)"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -430,7 +430,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
       {showResults && deferredQuery.trim() && (
         <div className="absolute top-full mt-2 w-full bg-(--bg-card) border border-(--border) rounded-xl shadow-2xl z-50 max-h-[60vh] flex flex-col animate-scale-in overflow-hidden">
           {indexError && (
-            <div className="flex items-center justify-between gap-3 border-b border-(--border-light) px-4 py-3 text-sm text-red-700" role="alert">
+            <div className="flex items-center justify-between gap-3 border-b border-(--border-light) px-4 py-3 text-sm text-(--danger)" role="alert">
               <span>{'تعذّر تحميل فهرس البحث عن الآيات'}</span>
               <button onClick={retryIndex} className="shrink-0 underline">
                 {'إعادة المحاولة'}
@@ -440,7 +440,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
 
           {/* Warning for a number / reference that does not exist */}
           {warning && (
-            <div className="flex items-start gap-2 px-4 py-3 bg-amber-50 text-amber-800 text-sm border-b border-amber-200">
+            <div className="flex items-start gap-2 px-4 py-3 bg-(--highlight-soft) text-(--text-primary) text-sm border-b border-(--border)">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{warningText(warning, surahs)}</span>
             </div>
@@ -542,7 +542,7 @@ export default function SearchBar({ surahs, currentSurah, onNavigateSurah, onAct
                         {result.surahName} · {result.surahNumber}:{result.ayahNumberInSurah}{result.lastAyah ? `–${result.lastAyah}` : ''}
                       </span>
                     </div>
-                    <p className="font-quran text-sm text-(--text-primary) leading-relaxed line-clamp-2" dir="rtl">
+                    <p className="font-quran text-sm text-(--quran-text) leading-relaxed line-clamp-2" dir="rtl">
                       {renderHighlighted(result.textSnippet)}
                     </p>
                   </div>
