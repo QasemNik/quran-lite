@@ -137,6 +137,10 @@ test('updater IPC is trusted-renderer only and the bridge hides raw events', () 
     assert.ok(preloadSource.includes(channel), `preload bridge is missing ${channel}`);
   }
   assert.match(preloadSource, /const wrapped = \(_event, payload\) => listener\(payload\)/u);
+
+  // Updates are downloaded and installed by the user, never by the app itself.
+  assert.match(updaterSource, /shell\.openExternal\(DOWNLOAD_PAGE_URL\)/u);
+  assert.doesNotMatch(updaterSource, /quitAndInstall|downloadUpdate|launchPortableReplacement|portable-update-helper/u);
 });
 
 test('TypeScript 6 config does not rely on deprecated baseUrl', () => {

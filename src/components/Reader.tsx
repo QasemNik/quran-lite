@@ -46,7 +46,6 @@ interface ReaderProps {
   hasPrev: boolean;
   hasNext: boolean;
   hasOpenOverlay: boolean;
-  downloadProgress?: number | null;
   bookmarksOpen: boolean;
   settingsOpen: boolean;
   onSearchActivate: () => void;
@@ -73,7 +72,6 @@ export default function Reader({
   hasPrev,
   hasNext,
   hasOpenOverlay,
-  downloadProgress = null,
   bookmarksOpen,
   settingsOpen,
   onSearchActivate,
@@ -767,7 +765,6 @@ export default function Reader({
         hasNext={hasNext}
         onPrev={onPrev}
         onNext={onNext}
-        downloadProgress={downloadProgress}
       />
 
       {/* ==================== CONTEXT MENU ==================== */}

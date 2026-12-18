@@ -59,8 +59,7 @@ export default function App() {
   const [dismissedUpdate, setDismissedUpdate] = useState(false);
   const desktopUpdate = useDesktopUpdate();
   const showDesktopPrompt = desktopUpdate.version !== null;
-  const showDesktopError = desktopUpdate.error !== null;
-  const showWebUpdate = updateAvailable && !dismissedUpdate && !showDesktopPrompt && !showDesktopError;
+  const showWebUpdate = updateAvailable && !dismissedUpdate && !showDesktopPrompt;
   useEffect(() => {
     purgeLegacyStorage();
   }, []);
@@ -478,8 +477,7 @@ export default function App() {
         onNavigateSurah={handleNavigateSurah}
         hasPrev={displayedSurahNumber !== null && displayedSurahNumber > 1}
         hasNext={displayedSurahNumber !== null && displayedSurahNumber < 114}
-        hasOpenOverlay={sidebarOpen || settingsOpen || bookmarksOpen || viewPage !== null || showWebUpdate || showDesktopPrompt || showDesktopError}
-        downloadProgress={desktopUpdate.progress}
+        hasOpenOverlay={sidebarOpen || settingsOpen || bookmarksOpen || viewPage !== null || showWebUpdate || showDesktopPrompt}
       />
 
       <SettingsPanel settings={settings} onChange={handleSettingsChange} isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -513,16 +511,7 @@ export default function App() {
           version={desktopUpdate.version ?? ''}
           onUpdate={desktopUpdate.accept}
           onDismiss={desktopUpdate.dismiss}
-        />
-      )}
-
-      {showDesktopError && (
-        <UpdatePage
-          version=""
-          error={desktopUpdate.error}
-          onUpdate={() => {}}
-          onDismiss={desktopUpdate.clearError}
-          onCloseError={desktopUpdate.clearError}
+          mode="download"
         />
       )}
 
@@ -534,6 +523,7 @@ export default function App() {
             setDismissedUpdate(true);
           }}
           onDismiss={() => setDismissedUpdate(true)}
+          mode="apply"
         />
       )}
     </div>

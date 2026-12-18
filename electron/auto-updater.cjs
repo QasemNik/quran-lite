@@ -1,23 +1,22 @@
 'use strict';
 
-const { app, ipcMain } = require('electron');
-const { autoUpdater } = require('electron-updater');
+const { app, ipcMain, shell } = require('electron');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
-const { Readable, Transform } = require('node:stream');
-const { pipeline } = require('node:stream/promises');
 
 const FIRST_CHECK_DELAY_MS = 15_000;
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const MANIFEST_TIMEOUT_MS = 25_000;
-const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 const MAX_PORTABLE_SIZE = 1024 * 1024 * 1024;
 
 const GITHUB_OWNER = 'QasemNik';
 const GITHUB_REPO = 'quran-lite';
 const GITHUB_BASE = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
+// The app never downloads or replaces anything itself. Clicking the update
+// prompt opens the public release page in the browser; the user downloads and
+// installs the preferred build manually.
+const DOWNLOAD_PAGE_URL = `${GITHUB_BASE}/releases/latest`;
 const PORTABLE_MANIFEST_URL = `${GITHUB_BASE}/releases/latest/download/latest-portable.json`;
 const EXPECTED_APP_ID = 'com.quranreader.lite';
 const EXPECTED_PRODUCT_NAME = 'Quran Reader Lite';
@@ -83,17 +82,6 @@ function askToUpdate(getWindow, version) {
   });
 }
 
-function sendUpdateProgress(getWindow, percent) {
-  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
-  sendToRenderer(getWindow, 'updater:progress', { percent: clamped });
-}
-
-function sendUpdateError(getWindow, error) {
-  sendToRenderer(getWindow, 'updater:error', {
-    message: String(error?.message || error || 'خطای ناشناخته'),
-  });
-}
-
 function compareStableVersions(left, right) {
   const parse = (value) => {
     if (typeof value !== 'string' || !/^\d+\.\d+\.\d+$/.test(value)) return null;
@@ -107,23 +95,6 @@ function compareStableVersions(left, right) {
     if (a[index] < b[index]) return -1;
   }
   return 0;
-}
-
-function getWindowsPowerShellPath() {
-  const windowsRoot = process.env.WINDIR || process.env.SystemRoot || 'C:\\Windows';
-  const candidates = [
-    path.join(windowsRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    path.join(windowsRoot, 'Sysnative', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-  ];
-  return candidates.find((candidate) => fs.existsSync(candidate)) || 'powershell.exe';
-}
-
-function getPortableExecutablePath() {
-  const rawPath = process.env.PORTABLE_EXECUTABLE_FILE;
-  if (!rawPath) return null;
-  const executablePath = path.resolve(rawPath);
-  if (path.extname(executablePath).toLowerCase() !== '.exe') return null;
-  return executablePath;
 }
 
 async function fetchText(url, timeoutMs) {
@@ -226,278 +197,39 @@ async function getVerifiedPortableManifest() {
   return manifest;
 }
 
-function assertPortableDirectoryWritable(executablePath) {
-  const directory = path.dirname(executablePath);
-  const probe = path.join(directory, `.quran-update-write-test-${process.pid}-${crypto.randomUUID()}.tmp`);
-  try {
-    fs.writeFileSync(probe, 'write-test', { flag: 'wx' });
-    fs.rmSync(probe, { force: true });
-  } catch (error) {
-    try { fs.rmSync(probe, { force: true }); } catch { /* best effort */ }
-    throw new Error(`The portable folder is not writable: ${error?.message || String(error)}`, { cause: error });
-  }
-}
-
-async function downloadAndVerifyPortable(manifest, onProgress) {
-  const response = await fetch(manifest.downloadUrl, {
-    method: 'GET',
-    redirect: 'follow',
-    cache: 'no-store',
-    headers: {
-      Accept: 'application/octet-stream',
-      'Cache-Control': 'no-cache, no-store',
-      'User-Agent': 'Quran-Reader-Lite-Updater',
-    },
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-  });
-
-  if (!response.ok || !response.body) {
-    throw new Error(`Portable update download failed: HTTP ${response.status}.`);
-  }
-
-  const contentLength = Number.parseInt(response.headers.get('content-length') || '0', 10);
-  if (contentLength > 0 && contentLength !== manifest.size) {
-    throw new Error('The downloaded file size does not match the signed manifest.');
-  }
-
-  const temporaryPath = path.join(
-    app.getPath('temp'),
-    `quran-reader-lite-portable-${manifest.version}-${process.pid}-${crypto.randomUUID()}.exe`
-  );
-  const hash = crypto.createHash('sha512');
-  let downloadedBytes = 0;
-  const hashTransform = new Transform({
-    transform(chunk, _encoding, callback) {
-      downloadedBytes += chunk.length;
-      if (downloadedBytes > manifest.size || downloadedBytes > MAX_PORTABLE_SIZE) {
-        callback(new Error('Portable update exceeded the expected file size.'));
-        return;
-      }
-      hash.update(chunk);
-      if (typeof onProgress === 'function') onProgress(downloadedBytes, manifest.size);
-      callback(null, chunk);
-    },
-  });
-
-  try {
-    await pipeline(
-      Readable.fromWeb(response.body),
-      hashTransform,
-      fs.createWriteStream(temporaryPath, { flags: 'wx' })
-    );
-
-    const actualSha512 = hash.digest('base64');
-    if (downloadedBytes !== manifest.size || actualSha512 !== manifest.sha512) {
-      throw new Error('Portable update SHA-512 or file size verification failed.');
-    }
-    return temporaryPath;
-  } catch (error) {
-    try { fs.rmSync(temporaryPath, { force: true }); } catch { /* best effort */ }
-    throw error;
-  }
-}
-
-function launchPortableReplacement(executablePath, downloadedPath, manifest) {
-  const helperPath = path.join(process.resourcesPath, 'portable-update-helper.ps1');
-  if (!fs.existsSync(helperPath)) {
-    throw new Error('Portable update helper is missing from the application package.');
-  }
-
-  const jobPath = path.join(
-    app.getPath('temp'),
-    `quran-portable-update-${process.pid}-${crypto.randomUUID()}.json`
-  );
-  const job = {
-    parentPid: process.pid,
-    sourcePath: downloadedPath,
-    targetPath: executablePath,
-    expectedSha512: manifest.sha512,
-    version: manifest.version,
-  };
-  fs.writeFileSync(jobPath, JSON.stringify(job), { encoding: 'utf8', flag: 'wx' });
-
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      getWindowsPowerShellPath(),
-      [
-        '-NoLogo',
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-WindowStyle',
-        'Hidden',
-        '-File',
-        helperPath,
-        '-JobFile',
-        jobPath,
-      ],
-      {
-        detached: true,
-        windowsHide: true,
-        stdio: 'ignore',
-      }
-    );
-
-    child.once('spawn', () => {
-      child.unref();
-      resolve(jobPath);
-    });
-
-    child.once('error', (error) => {
-      try { fs.rmSync(jobPath, { force: true }); } catch { /* best effort */ }
-      reject(new Error(`Could not start the Portable update helper: ${error?.message || String(error)}`));
-    });
-  });
-}
-
-// UPDATE_DIALOG_BLOCK_REMOVED
-
-function startNsisUpdates(getWindow) {
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = false;
-  autoUpdater.allowPrerelease = false;
-  autoUpdater.allowDowngrade = false;
-
-  let declinedVersion = null;
-  let promptOpen = false;
-  let updateAccepted = false;
-  let downloadInProgress = false;
-
-  const showError = (error) => {
-    if (!updateAccepted) return;
-    sendUpdateError(getWindow, error);
-    updateAccepted = false;
-    downloadInProgress = false;
-  };
-
-  autoUpdater.on('error', (error) => {
-    if (updateAccepted) showError(error);
-    else updaterLog('warning', 'NSIS update check failed; the app will continue offline.', { message: error?.message || String(error) });
-  });
-
-  autoUpdater.on('update-available', async (info) => {
-    const version = String(info?.version || 'جدید');
-    if (promptOpen || version === declinedVersion || downloadInProgress) return;
-
-    promptOpen = true;
-    try {
-      const accepted = await askToUpdate(getWindow, version);
-      if (!accepted) {
-        declinedVersion = version;
-        return;
-      }
-
-      updateAccepted = true;
-      downloadInProgress = true;
-      sendUpdateProgress(getWindow, 0);
-      await autoUpdater.downloadUpdate();
-    } catch (error) {
-      showError(error);
-    } finally {
-      promptOpen = false;
-    }
-  });
-
-  autoUpdater.on('download-progress', (progress) => {
-    if (!updateAccepted) return;
-    sendUpdateProgress(getWindow, progress?.percent || 0);
-  });
-
-  autoUpdater.on('update-downloaded', () => {
-    if (!updateAccepted) return;
-    sendUpdateProgress(getWindow, 100);
-    // Let the 100% state be visible before the installer takes over.
-    setTimeout(() => autoUpdater.quitAndInstall(true, true), 900);
-  });
-
-  const checkForUpdates = () => {
-    if (downloadInProgress || promptOpen) return;
-    autoUpdater.checkForUpdates().catch((error) => {
-      updaterLog('warning', 'NSIS background update check failed.', { message: error?.message || String(error) });
-    });
-  };
-
-  const firstCheck = setTimeout(checkForUpdates, FIRST_CHECK_DELAY_MS);
-  const recurringCheck = setInterval(checkForUpdates, CHECK_INTERVAL_MS);
-  app.once('before-quit', () => {
-    clearTimeout(firstCheck);
-    clearInterval(recurringCheck);
-  });
-
-  updaterLog('info', 'NSIS updater started.', { currentVersion: app.getVersion() });
-}
-
-function startPortableUpdates(getWindow) {
-  const executablePath = getPortableExecutablePath();
-  if (!executablePath || !fs.existsSync(executablePath)) {
-    updaterLog('error', 'Portable mode detected but PORTABLE_EXECUTABLE_FILE is missing or invalid.');
-    return;
-  }
+function startAutoUpdates(getWindow) {
+  if (updaterStarted || !app.isPackaged || process.platform !== 'win32') return;
+  updaterStarted = true;
 
   let declinedVersion = null;
   let checkRunning = false;
-  let promptOpen = false;
-  let updateAccepted = false;
-  let updateInProgress = false;
-  let lastProgressPercent = -1;
-
-  const reportProgress = (downloadedBytes, totalBytes) => {
-    const percent = totalBytes > 0
-      ? Math.max(0, Math.min(100, Math.round((downloadedBytes / totalBytes) * 100)))
-      : 0;
-    if (percent !== lastProgressPercent) {
-      lastProgressPercent = percent;
-      sendUpdateProgress(getWindow, percent);
-    }
-  };
 
   const checkForUpdates = async () => {
-    if (checkRunning || promptOpen || updateInProgress) return;
+    if (checkRunning) return;
     checkRunning = true;
-    let downloadedPath = null;
 
     try {
       const manifest = await getVerifiedPortableManifest();
       const comparison = compareStableVersions(manifest.version, app.getVersion());
-      if (comparison === null) throw new Error('Could not compare current and remote versions.');
-      if (comparison <= 0 || manifest.version === declinedVersion) return;
+      if (comparison === null || comparison <= 0 || manifest.version === declinedVersion) return;
 
-      promptOpen = true;
       const accepted = await askToUpdate(getWindow, manifest.version);
       if (!accepted) {
         declinedVersion = manifest.version;
         return;
       }
 
-      updateAccepted = true;
-      updateInProgress = true;
-      lastProgressPercent = -1;
-      assertPortableDirectoryWritable(executablePath);
-      sendUpdateProgress(getWindow, 0);
-
-      downloadedPath = await downloadAndVerifyPortable(manifest, reportProgress);
-      sendUpdateProgress(getWindow, 100);
-      await launchPortableReplacement(executablePath, downloadedPath, manifest);
-      downloadedPath = null; // The helper now owns cleanup of this temporary file.
-      updaterLog('info', 'Verified portable update was handed to the replacement helper.', {
+      await shell.openExternal(DOWNLOAD_PAGE_URL);
+      updaterLog('info', 'Opened the release download page in the browser.', {
         from: app.getVersion(),
         to: manifest.version,
-        executablePath,
       });
-      // Let the completed bar be visible before the app exits.
-      setTimeout(() => app.quit(), 900);
     } catch (error) {
-      if (downloadedPath) {
-        try { fs.rmSync(downloadedPath, { force: true }); } catch { /* best effort */ }
-      }
-      updaterLog('error', 'Portable update check or installation failed.', { message: error?.message || String(error) });
-      if (updateAccepted) sendUpdateError(getWindow, error);
-      updateAccepted = false;
-      updateInProgress = false;
+      updaterLog('warning', 'Update check failed; the app will continue offline.', {
+        message: error?.message || String(error),
+      });
     } finally {
       checkRunning = false;
-      promptOpen = false;
     }
   };
 
@@ -508,27 +240,7 @@ function startPortableUpdates(getWindow) {
     clearInterval(recurringCheck);
   });
 
-  updaterLog('info', 'Portable updater started.', {
-    currentVersion: app.getVersion(),
-    executablePath,
-  });
-}
-
-function startAutoUpdates(getWindow) {
-  if (updaterStarted || !app.isPackaged || process.platform !== 'win32') return;
-  updaterStarted = true;
-
-  // Do not fall through to electron-updater if portable mode is detected but its
-  // executable path is unavailable. electron-updater only installs NSIS updates.
-  const portableMode = Boolean(
-    process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR
-  );
-
-  if (portableMode) {
-    startPortableUpdates(getWindow);
-  } else {
-    startNsisUpdates(getWindow);
-  }
+  updaterLog('info', 'Manual-download update checks started.', { currentVersion: app.getVersion() });
 }
 
 module.exports = { registerUpdaterResponder, startAutoUpdates };

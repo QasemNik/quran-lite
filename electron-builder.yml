@@ -29,8 +29,6 @@ extraResources:
     to: integrations/insert-footnote.ps1
   - from: electron/integrations/insert-footnote.jsx
     to: integrations/insert-footnote.jsx
-  - from: electron/portable-update-helper.ps1
-    to: portable-update-helper.ps1
 
 asar: true
 compression: normal
@@ -62,8 +60,8 @@ nsis:
 portable:
   artifactName: "${productName} Portable ${version}.${ext}"
   useZip: true
-# Public feed: installed NSIS clients check this feed automatically; they do not
-# need a GitHub account or to open the GitHub website.
+# Public feed used by the release workflow to attach signed update metadata.
+# The application itself only opens the releases page for manual downloads.
 publish:
   provider: github
   owner: QasemNik
