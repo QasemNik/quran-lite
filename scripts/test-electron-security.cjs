@@ -139,7 +139,8 @@ test('updater IPC is trusted-renderer only and the bridge hides raw events', () 
   assert.match(preloadSource, /const wrapped = \(_event, payload\) => listener\(payload\)/u);
 
   // Updates are downloaded and installed by the user, never by the app itself.
-  assert.match(updaterSource, /shell\.openExternal\(DOWNLOAD_PAGE_URL\)/u);
+  assert.match(updaterSource, /shell\.openExternal\(downloadUrl\)/u);
+  assert.match(updaterSource, /releases\/download\/\$\{manifest\.tag\}/u);
   assert.doesNotMatch(updaterSource, /quitAndInstall|downloadUpdate|launchPortableReplacement|portable-update-helper/u);
 });
 

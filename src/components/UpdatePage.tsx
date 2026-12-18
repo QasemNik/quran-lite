@@ -76,7 +76,7 @@ export default function UpdatePage({
         </h2>
         <p className="text-(--text-secondary) text-sm mb-4 leading-relaxed">
           {isDownload
-            ? `يتوفّر إصدار جديد من البرنامج${version ? ` (الإصدار ${version})` : ''}. سيُفتح رابط التنزيل في متصفحك، ويمكنك تنزيل النسخة المناسبة وتثبيتها يدويًا.`
+            ? `يتوفّر إصدار جديد من البرنامج${version ? ` (الإصدار ${version})` : ''}. سيبدأ تنزيل النسخة المناسبة في متصفحك، ويمكنك تثبيتها يدويًا بعد اكتمال التنزيل.`
             : `هناك إصدار جديد من البرنامج${version ? ` (الإصدار ${version})` : ''}. هل تريد التحديث الآن؟`}
         </p>
 
@@ -91,7 +91,7 @@ export default function UpdatePage({
             onClick={handleUpdate}
             className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--accent-contrast) transition-smooth hover:bg-(--accent-dark)"
           >
-            {isDownload ? 'فتح صفحة التنزيل' : 'تحديث الآن'}
+            {isDownload ? 'تنزيل النسخة الجديدة' : 'تحديث الآن'}
           </button>
           <button
             type="button"

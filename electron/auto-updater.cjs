@@ -14,9 +14,8 @@ const GITHUB_OWNER = 'QasemNik';
 const GITHUB_REPO = 'quran-lite';
 const GITHUB_BASE = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 // The app never downloads or replaces anything itself. Clicking the update
-// prompt opens the public release page in the browser; the user downloads and
-// installs the preferred build manually.
-const DOWNLOAD_PAGE_URL = `${GITHUB_BASE}/releases/latest`;
+// prompt opens the exact release asset in the browser so the download starts
+// immediately; the user installs the downloaded file manually.
 const PORTABLE_MANIFEST_URL = `${GITHUB_BASE}/releases/latest/download/latest-portable.json`;
 const EXPECTED_APP_ID = 'com.quranreader.lite';
 const EXPECTED_PRODUCT_NAME = 'Quran Reader Lite';
@@ -148,6 +147,16 @@ function validatePortableManifest(manifest) {
   }
 }
 
+function getDownloadUrl(manifest) {
+  const isPortable = Boolean(
+    process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR
+  );
+  // Portable builds use the URL already verified against the signed manifest.
+  if (isPortable) return manifest.downloadUrl;
+  // Installed builds download their own NSIS installer from the same release.
+  return `${GITHUB_BASE}/releases/download/${manifest.tag}/Quran-Reader-Lite-Setup-${manifest.version}.exe`;
+}
+
 async function getVerifiedPortableManifest() {
   const publicKeyPath = path.join(__dirname, 'portable-update-public.pem');
   if (!fs.existsSync(publicKeyPath)) {
@@ -219,10 +228,12 @@ function startAutoUpdates(getWindow) {
         return;
       }
 
-      await shell.openExternal(DOWNLOAD_PAGE_URL);
-      updaterLog('info', 'Opened the release download page in the browser.', {
+      const downloadUrl = getDownloadUrl(manifest);
+      await shell.openExternal(downloadUrl);
+      updaterLog('info', 'Opened the direct release download in the browser.', {
         from: app.getVersion(),
         to: manifest.version,
+        downloadUrl,
       });
     } catch (error) {
       updaterLog('warning', 'Update check failed; the app will continue offline.', {

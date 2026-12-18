@@ -12,7 +12,6 @@ var MAX_PORTABLE_SIZE = 1024 * 1024 * 1024;
 var GITHUB_OWNER = "QasemNik";
 var GITHUB_REPO = "quran-lite";
 var GITHUB_BASE = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
-var DOWNLOAD_PAGE_URL = `${GITHUB_BASE}/releases/latest`;
 var PORTABLE_MANIFEST_URL = `${GITHUB_BASE}/releases/latest/download/latest-portable.json`;
 var EXPECTED_APP_ID = "com.quranreader.lite";
 var EXPECTED_PRODUCT_NAME = "Quran Reader Lite";
@@ -126,6 +125,13 @@ function validatePortableManifest(manifest) {
     throw new Error("Portable update URL does not match the configured GitHub repository.");
   }
 }
+function getDownloadUrl(manifest) {
+  const isPortable = Boolean(
+    process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR
+  );
+  if (isPortable) return manifest.downloadUrl;
+  return `${GITHUB_BASE}/releases/download/${manifest.tag}/Quran-Reader-Lite-Setup-${manifest.version}.exe`;
+}
 async function getVerifiedPortableManifest() {
   const publicKeyPath = path.join(__dirname, "portable-update-public.pem");
   if (!fs.existsSync(publicKeyPath)) {
@@ -175,10 +181,12 @@ function startAutoUpdates(getWindow) {
         declinedVersion = manifest.version;
         return;
       }
-      await shell.openExternal(DOWNLOAD_PAGE_URL);
-      updaterLog("info", "Opened the release download page in the browser.", {
+      const downloadUrl = getDownloadUrl(manifest);
+      await shell.openExternal(downloadUrl);
+      updaterLog("info", "Opened the direct release download in the browser.", {
         from: app.getVersion(),
-        to: manifest.version
+        to: manifest.version,
+        downloadUrl
       });
     } catch (error) {
       updaterLog("warning", "Update check failed; the app will continue offline.", {
