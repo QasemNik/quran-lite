@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Search, X, BookOpen, Eye } from 'lucide-react';
 import type { SurahMeta } from '@/types/quran';
-import { normalizeSearch, toAsciiDigits } from '@/lib/quranData';
+import { filterSurahs } from '@/lib/surahSearch';
 import { getSurahViewCount, useStatsVersion } from '@/lib/viewStats';
-import { trapFocus } from '@/lib/focusTrap';
+import { useDialogA11y } from '@/lib/dialogA11y';
+import DrawerOverlay from '@/components/DrawerOverlay';
 import GoToAyahForm from '@/components/GoToAyahForm';
 
 interface SidebarProps {
@@ -33,34 +34,12 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, onNavigat
     requestAnimationFrame(() => ayahInputRef.current?.focus());
   };
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return surahs;
-    const raw = toAsciiDigits(search.trim());
-    const numeric = /^\d+$/.test(raw);
-    if (numeric) return surahs.filter((surah) => String(surah.number) === raw);
-    const q = normalizeSearch(search);
-    if (!q) return surahs;
-    const qLower = search.toLowerCase().trim();
-    return surahs.filter(
-      (s) =>
-        normalizeSearch(s.name).includes(q) ||
-        s.englishName.toLowerCase().includes(qLower) ||
-        normalizeSearch(s.englishNameTranslation).includes(q)
-    );
-  }, [surahs, search]);
+  const filtered = useMemo(
+    () => filterSurahs(surahs, search),
+    [surahs, search]
+  );
 
-
-  useEffect(() => {
-    const sidebar = sidebarRef.current;
-    if (!sidebar) return;
-    (sidebar as HTMLElement & { inert: boolean }).inert = !isOpen;
-    if (!isOpen) return;
-    const releaseFocus = trapFocus(sidebar, searchInputRef.current);
-    return () => {
-      (sidebar as HTMLElement & { inert: boolean }).inert = true;
-      releaseFocus();
-    };
-  }, [isOpen]);
+  useDialogA11y({ containerRef: sidebarRef, initialFocusRef: searchInputRef, isOpen });
 
   useEffect(() => {
     if (currentSurah && listRef.current) {
@@ -118,17 +97,7 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, onNavigat
 
   return (
     <>
-      {isOpen && (
-        <div
-          className="fixed right-0 left-0 z-30"
-          style={{
-            top: 'var(--header-bottom, 0px)',
-            bottom: 'var(--footer-height, 0px)',
-            background: 'var(--overlay)',
-          }}
-          onClick={onClose}
-        />
-      )}
+      {isOpen && <DrawerOverlay className="fixed right-0 left-0 z-30" onClose={onClose} />}
       <aside
         ref={sidebarRef}
         role="dialog"
@@ -221,8 +190,8 @@ export default function Sidebar({ surahs, currentSurah, onSelectSurah, onNavigat
                     isActive
                       ? 'bg-(--accent) text-(--accent-contrast) shadow-sm group-hover:brightness-110'
                       : keyboardActiveSurahNumber === surah.number
-                        ? 'bg-(--accent)/15 text-(--accent)'
-                        : 'bg-(--border-light) text-(--text-secondary) group-hover:bg-(--accent)/15 group-hover:text-(--accent)'
+                        ? 'bg-(--accent)/15 text-(--accent-text)'
+                        : 'bg-(--border-light) text-(--text-secondary) group-hover:bg-(--accent)/15 group-hover:text-(--accent-text)'
                   }`}
                 >
                   {surah.number}

@@ -4,26 +4,7 @@ import {
 } from 'react';
 import { ArrowLeft, Check, ChevronDown, X } from 'lucide-react';
 import type { SurahMeta } from '@/types/quran';
-import { normalizeSearch, toAsciiDigits } from '@/lib/quranData';
-
-const DIGITS_ONLY = /^[\d\u0660-\u0669\u06F0-\u06F9]*$/;
-
-function parseJumpNumber(value: string): number | null {
-  const ascii = toAsciiDigits(value.trim());
-  return /^\d+$/.test(ascii) ? Number(ascii) : null;
-}
-
-function matchesSurah(surah: SurahMeta, query: string): boolean {
-  const raw = toAsciiDigits(query.trim());
-  if (/^\d+$/.test(raw)) return String(surah.number) === raw;
-  const q = normalizeSearch(query);
-  if (!q) return true;
-  return (
-    normalizeSearch(surah.name).includes(q) ||
-    surah.englishName.toLowerCase().includes(query.toLowerCase().trim()) ||
-    normalizeSearch(surah.englishNameTranslation).includes(q)
-  );
-}
+import { DIGITS_ONLY, filterSurahs, parseJumpNumber } from '@/lib/surahSearch';
 
 export interface GoToAyahFormProps {
   surahs: SurahMeta[];
@@ -85,8 +66,7 @@ export default function GoToAyahForm({
   const filtered = useMemo(() => {
     if (!showSurahPicker) return [];
     if (!typing) return surahs;
-    const q = query.trim();
-    return q ? surahs.filter((surah) => matchesSurah(surah, q)) : surahs;
+    return filterSurahs(surahs, query.trim());
   }, [surahs, query, showSurahPicker, typing]);
 
   // Close the surah list when the user clicks anywhere outside the form.
@@ -252,9 +232,9 @@ const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
                   }
                   placeholder="ابحث باسم السورة"
                   autoComplete="off"
-                  className="w-full min-w-0 rounded-lg border border-(--border) bg-(--bg-card) py-1.5 pe-7 ps-2 text-sm focus:outline-hidden focus:border-(--accent) transition-smooth"
+                  className="w-full min-w-0 rounded-lg border border-(--border) text-(--text-primary) bg-(--bg-card) py-1.5 pe-7 ps-2 text-sm focus:outline-hidden focus:border-(--accent) transition-smooth"
                 />
-                <ChevronDown className="pointer-events-none absolute inset-y-0 end-2 my-auto h-3.5 w-3.5 text-(--text-secondary)" />
+                <ChevronDown className="pointer-events-none absolute inset-y-0 inset-e-2 my-auto h-3.5 w-3.5 text-(--text-secondary)" />
               </span>
             </label>
 
@@ -325,7 +305,7 @@ const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
             }}
             aria-label="رقم الآية"
             placeholder={selectedSurah ? `1–${selectedSurah.numberOfAyahs}` : '1'}
-            className="w-full min-w-0 rounded-lg border border-(--border) bg-(--bg-card) px-2 py-1.5 text-center text-sm focus:outline-hidden focus:border-(--accent) transition-smooth"
+            className="w-full min-w-0 rounded-lg border border-(--border) bg-(--bg-card) text-(--text-primary) px-2 py-1.5 text-center text-sm focus:outline-hidden focus:border-(--accent) transition-smooth"
           />
         </label>
 
@@ -333,7 +313,7 @@ const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
           type="submit"
           aria-label="انتقال"
           data-tooltip="انتقال"
-          className="tooltip flex h-[34px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-(--accent) text-(--accent-contrast) transition-smooth hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent)"
+          className="tooltip flex h-8.5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-(--accent) text-(--accent-contrast) transition-smooth hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent)"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>

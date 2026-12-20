@@ -47,16 +47,3 @@ export function ReaderErrorState({
     </div>
   );
 }
-
-export function ReaderEmptyState() {
-  return (
-    <div className="flex flex-1 items-center justify-center p-8">
-      <div className="text-center">
-        <BookOpen className="mx-auto mb-3 h-12 w-12 text-(--border)" />
-        <p className="text-sm text-(--text-secondary)">
-          {'اختر سورة'}
-        </p>
-      </div>
-    </div>
-  );
-}

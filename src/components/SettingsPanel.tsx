@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Settings,
   Type,
@@ -14,9 +14,16 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import type { AppSettings, Theme, CopyNumberStyle, CopyReferenceStyle, CopyAyahBracketStyle } from '@/types/quran';
-import { Section, Toggle } from '@/components/settings/SettingsPrimitives';
+import {
+  PickerModal,
+  RadioOptionList,
+  Section,
+  Toggle,
+} from '@/components/settings/SettingsPrimitives';
+import { useDismissablePopup } from '@/components/settings/useDismissablePopup';
 import ThemeSelect from '@/components/ThemeSelect';
-import { trapFocus } from '@/lib/focusTrap';
+import DrawerOverlay from '@/components/DrawerOverlay';
+import { useDialogA11y } from '@/lib/dialogA11y';
 import { QURAN_SCRIPTS } from '@/lib/quranScripts';
 import { QURAN_FONTS, getQuranFontFamily } from '@/lib/quranFonts';
 
@@ -26,6 +33,25 @@ interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const copyStyles: { value: CopyNumberStyle; label: string }[] = [
+  { value: 'plain', label: 'رقم عادي: 37' },
+  { value: 'brackets', label: 'بين قوسين: ﴿37﴾' },
+  { value: 'none', label: 'بدون رقم' },
+];
+
+const copyAyahBracketStyles: { value: CopyAyahBracketStyle; label: string }[] = [
+  { value: 'curly', label: 'قوسان معقوفان { }' },
+  { value: 'ornate', label: 'القوسان المزخرفان ﴿ ﴾' },
+  { value: 'none', label: 'بدون أقواس' },
+];
+
+const copyReferenceStyles: { value: CopyReferenceStyle; label: string }[] = [
+  { value: 'inline', label: 'مع النص' },
+  { value: 'wordFootnote', label: 'الهامش  في Word' },
+  { value: 'indesignFootnote', label: ' الهامش في InDesign' },
+  { value: 'none', label: 'بدون مرجع' },
+];
 
 export default function SettingsPanel({ settings, onChange, isOpen, onClose }: SettingsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -39,137 +65,36 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
   const fontSizeOpen = isOpen && fontSizeRequested;
   const fontPopupOpen = isOpen && fontPopupRequested;
 
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    (panel as HTMLDivElement & { inert: boolean }).inert = !isOpen;
-    if (!isOpen) return;
-    panel.scrollTop = 0;
-    const releaseFocus = trapFocus(panel, closeButtonRef.current);
-    return () => {
-      (panel as HTMLDivElement & { inert: boolean }).inert = true;
-      releaseFocus();
-    };
-  }, [isOpen]);
+  const closeScriptPopup = useCallback(() => setScriptPopupRequested(false), []);
+  const closeFontPopup = useCallback(() => setFontPopupRequested(false), []);
 
-  useEffect(() => {
-    if (!scriptPopupOpen) return;
-    const popup = scriptPopupRef.current;
-    const firstChecked = popup?.querySelector<HTMLInputElement>('input[name="quranScript"]:checked');
-    (firstChecked ?? popup?.querySelector<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!scriptPopupRef.current?.contains(event.target as Node)) {
-        setScriptPopupRequested(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setScriptPopupRequested(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [scriptPopupOpen]);
-
-  useEffect(() => {
-    if (!fontPopupOpen) return;
-    const popup = fontPopupRef.current;
-    const firstChecked = popup?.querySelector<HTMLInputElement>('input[name="quranFont"]:checked');
-    (firstChecked ?? popup?.querySelector<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!fontPopupRef.current?.contains(event.target as Node)) {
-        setFontPopupRequested(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setFontPopupRequested(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [fontPopupOpen]);
+  useDialogA11y({
+    containerRef: panelRef,
+    initialFocusRef: closeButtonRef,
+    isOpen,
+    resetScrollOnOpen: true,
+  });
+  useDismissablePopup({
+    open: scriptPopupOpen,
+    popupRef: scriptPopupRef,
+    onClose: closeScriptPopup,
+    checkedSelector: 'input[name="quranScript"]:checked',
+  });
+  useDismissablePopup({
+    open: fontPopupOpen,
+    popupRef: fontPopupRef,
+    onClose: closeFontPopup,
+    checkedSelector: 'input[name="quranFont"]:checked',
+  });
 
   const update = (patch: Partial<AppSettings>) => onChange({ ...settings, ...patch });
-
-  const copyStyles: { value: CopyNumberStyle; label: string }[] = [
-    { value: 'plain', label: 'رقم عادي: 37' },
-    { value: 'brackets', label: 'بين قوسين: ﴿37﴾' },
-    { value: 'none', label: 'بدون رقم' },
-  ];
-
-  const copyAyahBracketStyles: {
-    value: CopyAyahBracketStyle;
-    label: string
-  }[] = [
-      {
-        value: 'curly',
-        label: 'قوسان معقوفان { }',
-      },
-      {
-        value: 'ornate',
-        label: 'القوسان المزخرفان ﴿ ﴾',
-      },
-      {
-        value: 'none',
-        label: 'بدون أقواس',
-      },
-    ];
-
-  const copyReferenceStyles: {
-    value: CopyReferenceStyle;
-    label: string;
-  }[] = [
-      {
-        value: 'inline',
-        label: 'مع النص',
-      },
-      {
-        value: 'wordFootnote',
-        label: 'الهامش  في Word',
-      },
-      {
-        value: 'indesignFootnote',
-        label: ' الهامش في InDesign',
-      },
-      {
-        value: 'none',
-        label: 'بدون مرجع',
-      },
-    ];
 
   const selectedScript = QURAN_SCRIPTS.find((script) => script.id === settings.scriptId) ?? QURAN_SCRIPTS[0];
   const selectedFont = QURAN_FONTS.find((font) => font.id === settings.quranFontId) ?? QURAN_FONTS[0];
 
   return (
     <>
-      {isOpen && (
-        <div
-          className="fixed z-40"
-          style={{
-            top: 'var(--header-bottom, 0px)',
-            bottom: 'var(--footer-height, 0px)',
-            left: 0,
-            right: 0,
-            background: 'var(--overlay)',
-          }}
-          onClick={onClose}
-        />
-      )}
+      {isOpen && <DrawerOverlay className="fixed z-40" onClose={onClose} />}
       <div
         ref={panelRef}
         role="dialog"
@@ -239,7 +164,7 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
                     <Minus className="w-4 h-4"/>
                   </button>
                   <div className="flex-1 text-center">
-                    <span className="text-2xl font-bold text-(--accent)">{settings.fontSize}</span>
+                    <span className="text-2xl font-bold text-(--accent-text)">{settings.fontSize}</span>
                     <span className="text-xs text-(--text-secondary) mr-1">px</span>
                   </div>
                   <button
@@ -271,67 +196,23 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
             <p className="text-xs leading-6 text-(--text-secondary) mb-2">
               وضع الآية بين القوسين
             </p>
-            <div role="radiogroup" aria-label="نوع أقواس الآية" className="space-y-2">
-              {copyAyahBracketStyles.map((option) => {
-                const active = settings.copyAyahBracketStyle === option.value;
-                return (
-                  <label
-                    key={option.value}
-                    className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg border cursor-pointer transition-smooth ${active
-                      ? 'border-(--accent) bg-(--accent)/5'
-                      : 'border-(--border) hover:bg-(--bg-secondary)'
-                      }`}
-                  >
-                    <input
-                      type="radio"
-                      name="copyAyahBracketStyle"
-                      value={option.value}
-                      checked={active}
-                      onChange={() => update({ copyAyahBracketStyle: option.value })}
-                      className="mt-1 accent-(--accent)"
-                    />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-medium">
-                        {option.label}
-                      </span>
-                    </span>
-                    {active && <Check className="w-4 h-4 mt-0.5 shrink-0 text-(--accent)" />}
-                  </label>
-                );
-              })}
-            </div>
+            <RadioOptionList
+              name="copyAyahBracketStyle"
+              options={copyAyahBracketStyles}
+              value={settings.copyAyahBracketStyle}
+              onChange={(value) => update({ copyAyahBracketStyle: value })}
+              ariaLabel="نوع أقواس الآية"
+            />
           </Section>
 
           {/* Copy reference placement */}
           <Section title="موضع إدراج مرجع الآية" icon={Copy}>
-            <div role="radiogroup" className="space-y-2">
-              {copyReferenceStyles.map((option) => {
-                const active = settings.copyReferenceStyle === option.value;
-
-                return (
-                  <label
-                    key={option.value}
-                    className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg border cursor-pointer transition-smooth ${active
-                      ? 'border-(--accent) bg-(--accent)/5'
-                      : 'border-(--border) hover:bg-(--bg-secondary)'
-                      }`}
-                  >
-                    <input
-                      type="radio"
-                      name="copyReferenceStyle"
-                      value={option.value}
-                      checked={active}
-                      onChange={() => update({ copyReferenceStyle: option.value })}
-                      className="mt-1 accent-(--accent)"
-                    />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-medium">{option.label}</span>
-                    </span>
-                    {active && <Check className="w-4 h-4 mt-0.5 shrink-0 text-(--accent)" />}
-                  </label>
-                );
-              })}
-            </div>
+            <RadioOptionList
+              name="copyReferenceStyle"
+              options={copyReferenceStyles}
+              value={settings.copyReferenceStyle}
+              onChange={(value) => update({ copyReferenceStyle: value })}
+            />
           </Section>
 
           {/* Quran script */}
@@ -442,15 +323,17 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
           {/* Footer Source */}
           <div className="flex items-center justify-between gap-3
            text-xs text-(--text-secondary)">
+            <a href="https://github.com/QasemNik/quran-lite/releases" target="_blank">
             <span dir="ltr" className="shrink-0 tabular-nums">
               v{__APP_VERSION__}
             </span>
+            </a>
             <a
               href="https://tanzil.net"
               target="_blank"
               rel="noreferrer"
               className="inline rounded px-1 -mx-1 text-(--accent-dark)
-             dark:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] pine-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] lapis-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] spiritual-green:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)]
+             dark:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] pine-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] lapis-night:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] spiritual-green:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)] midnight-gold:bg-[color-mix(in_srgb,var(--accent-light)_15%,transparent)]
              bg-[color-mix(in_srgb,var(--accent)_20%,transparent)]"
             >
               tanzil.net
@@ -459,149 +342,51 @@ export default function SettingsPanel({ settings, onChange, isOpen, onClose }: S
         </div>
 
         {scriptPopupOpen && (
-          <div className="fixed inset-0 z-20 flex items-center justify-center p-4" dir="rtl">
-            <button
-              type="button"
-              aria-label="إغلاق قائمة رسم النص"
-              className="absolute inset-0"
-              style={{ background: 'var(--overlay)' }}
-              onClick={() => setScriptPopupRequested(false)}
-            />
-            <div
-              ref={scriptPopupRef}
-              id="quran-script-popup"
-              role="dialog"
-              aria-modal="true"
-              aria-label="اختيار رسم النص"
-              className="relative z-10 w-full max-w-[18.5rem] rounded-2xl border border-(--border) bg-(--bg-card) p-3 shadow-2xl"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <span className="text-sm font-semibold text-(--text-primary)">رسم النص</span>
-                <button
-                  type="button"
-                  aria-label="إغلاق قائمة رسم النص"
-                  onClick={() => setScriptPopupRequested(false)}
-                  className="rounded-md p-1 text-(--text-secondary) hover:bg-(--bg-secondary) transition-smooth"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div role="radiogroup" aria-label="رسم النص" className="max-h-[min(60vh,26rem)] space-y-1.5 overflow-y-auto">
-                {QURAN_SCRIPTS.map((option) => {
-                  const active = settings.scriptId === option.id;
-                  return (
-                    <label
-                      key={option.id}
-                      className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-smooth ${
-                        active
-                          ? 'border-(--accent) bg-(--accent)/5'
-                          : 'border-(--border) hover:bg-(--bg-secondary)'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="quranScript"
-                        value={option.id}
-                        checked={active}
-                        onChange={() => {
-                          update({ scriptId: option.id });
-                          setScriptPopupRequested(false);
-                        }}
-                        className="mt-1 accent-(--accent)"
-                      />
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="block text-sm font-medium">{option.name}</span>
-                          {active && <Check className="h-4 w-4 mt-0.5 shrink-0 text-(--accent)" />}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-(--text-secondary)">{option.hint}</span>
-                        <span
-                          className="mt-1.5 block text-sm leading-relaxed text-(--text-primary)"
-                          dir="rtl"
-                          style={{ fontFamily: getQuranFontFamily(settings.quranFontId, option.id) }}
-                        >
-                          {option.preview}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <PickerModal
+            id="quran-script-popup"
+            title="رسم النص"
+            ariaLabel="اختيار رسم النص"
+            closeLabel="إغلاق قائمة رسم النص"
+            radioName="quranScript"
+            options={QURAN_SCRIPTS.map((option) => ({
+              value: option.id,
+              label: option.name,
+              hint: option.hint,
+              preview: option.preview,
+              previewFontFamily: getQuranFontFamily(settings.quranFontId, option.id),
+            }))}
+            value={settings.scriptId}
+            onSelect={(id) => {
+              update({ scriptId: id });
+              closeScriptPopup();
+            }}
+            onClose={closeScriptPopup}
+            popupRef={scriptPopupRef}
+          />
         )}
 
         {fontPopupOpen && (
-          <div className="fixed inset-0 z-20 flex items-center justify-center p-4" dir="rtl">
-            <button
-              type="button"
-              aria-label="إغلاق قائمة الخط"
-              className="absolute inset-0"
-              style={{ background: 'var(--overlay)' }}
-              onClick={() => setFontPopupRequested(false)}
-            />
-            <div
-              ref={fontPopupRef}
-              id="quran-font-popup"
-              role="dialog"
-              aria-modal="true"
-              aria-label="اختيار الخط"
-              className="relative z-10 w-full max-w-[18.5rem] rounded-2xl border border-(--border) bg-(--bg-card) p-3 shadow-2xl"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <span className="text-sm font-semibold text-(--text-primary)">الخط</span>
-                <button
-                  type="button"
-                  aria-label="إغلاق قائمة الخط"
-                  onClick={() => setFontPopupRequested(false)}
-                  className="rounded-md p-1 text-(--text-secondary) hover:bg-(--bg-secondary) transition-smooth"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div role="radiogroup" aria-label="الخط" className="max-h-[min(60vh,26rem)] space-y-1.5 overflow-y-auto">
-                {QURAN_FONTS.map((option) => {
-                  const active = settings.quranFontId === option.id;
-                  return (
-                    <label
-                      key={option.id}
-                      className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-smooth ${
-                        active
-                          ? 'border-(--accent) bg-(--accent)/5'
-                          : 'border-(--border) hover:bg-(--bg-secondary)'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="quranFont"
-                        value={option.id}
-                        checked={active}
-                        onChange={() => {
-                          update({ quranFontId: option.id });
-                          setFontPopupRequested(false);
-                        }}
-                        className="mt-1 accent-(--accent)"
-                      />
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="block text-sm font-medium">{option.name}</span>
-                          {active && <Check className="h-4 w-4 mt-0.5 shrink-0 text-(--accent)" />}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-(--text-secondary)">{option.hint}</span>
-                        <span
-                          className="mt-1.5 block text-sm leading-relaxed text-(--text-primary)"
-                          dir="rtl"
-                          style={{ fontFamily: getQuranFontFamily(option.id, settings.scriptId) }}
-                        >
-                          {option.preview}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <PickerModal
+            id="quran-font-popup"
+            title="الخط"
+            ariaLabel="اختيار الخط"
+            closeLabel="إغلاق قائمة الخط"
+            radioName="quranFont"
+            options={QURAN_FONTS.map((option) => ({
+              value: option.id,
+              label: option.name,
+              hint: option.hint,
+              preview: option.preview,
+              previewFontFamily: getQuranFontFamily(option.id, settings.scriptId),
+            }))}
+            value={settings.quranFontId}
+            onSelect={(id) => {
+              update({ quranFontId: id });
+              closeFontPopup();
+            }}
+            onClose={closeFontPopup}
+            popupRef={fontPopupRef}
+          />
         )}
       </div>
     </>

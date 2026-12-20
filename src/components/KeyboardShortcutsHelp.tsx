@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, ChevronDown, ChevronUp } from 'lucide-react';
-import { trapFocus } from '@/lib/focusTrap';
+import { useDialogA11y } from '@/lib/dialogA11y';
 
 interface KeyboardShortcutsHelpProps {
   onClose: () => void;
@@ -64,12 +64,7 @@ export default function KeyboardShortcutsHelp({ onClose }: KeyboardShortcutsHelp
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [showMore, setShowMore] = useState(false);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const releaseFocus = trapFocus(dialog, closeButtonRef.current);
-    return releaseFocus;
-  }, []);
+  useDialogA11y({ containerRef: dialogRef, initialFocusRef: closeButtonRef });
 
   return (
     <div
@@ -127,7 +122,7 @@ export default function KeyboardShortcutsHelp({ onClose }: KeyboardShortcutsHelp
               type="button"
               onClick={() => setShowMore((shown) => !shown)}
               aria-expanded={showMore}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-(--border) px-3 py-2 text-sm font-medium text-(--accent) transition-colors hover:bg-(--bg-secondary) focus-visible:outline-2 focus-visible:outline-(--accent)"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-(--border) px-3 py-2 text-sm font-medium text-(--accent-text) transition-colors hover:bg-(--bg-secondary) focus-visible:outline-2 focus-visible:outline-(--accent)"
             >
               {showMore ? 'عرض أقل' : 'المزيد'}
               {showMore ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
