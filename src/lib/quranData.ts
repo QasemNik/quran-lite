@@ -123,7 +123,9 @@ export function loadSettings(): AppSettings {
         parsed.theme === 'pine-night' ||
         parsed.theme === 'lapis-night' ||
         parsed.theme === 'spiritual-green' ||
-        parsed.theme === 'spiritual-green-light'
+        parsed.theme === 'spiritual-green-light' ||
+        parsed.theme === 'royal-blue-gold' ||
+        parsed.theme === 'midnight-gold'
           ? parsed.theme
           : DEFAULT_SETTINGS.theme,
       fontSize: Number.isFinite(requestedFontSize)
@@ -184,31 +186,49 @@ function isIgnorable(code: number): boolean {
 }
 
 /** Letter variants that count as the same letter (Arabic / Persian keyboards) */
-const LETTER_MAP: Record<string, string> = {
-  '\u0622': '\u0627', // آ
-  '\u0623': '\u0627', // أ
-  '\u0625': '\u0627', // إ
-  '\u0671': '\u0627', // ٱ
-  '\u0649': '\u064A', // ى
-  '\u06CC': '\u064A', // Persian yeh
-  '\u0626': '\u064A', // ئ
-  '\u06A9': '\u0643', // Persian kaf
+const ALWAYS_LETTER_MAP: Record<string, string> = {
+  '\u06A9': '\u0643', // Persian kaf ک
   '\u0624': '\u0648', // ؤ
   '\u0629': '\u0647', // ة
 };
 
+// Legacy equivalence used by the ordinary search only. Advanced search has its
+// own strict normalizer below and never uses these broad letter mergers.
+const ALEF_YAA_MAP: Record<string, string> = {
+  // Alef variants -> ا
+  '\u0622': '\u0627', // آ
+  '\u0623': '\u0627', // أ
+  '\u0625': '\u0627', // إ
+  '\u0671': '\u0627', // ٱ
+  '\u0672': '\u0627', // ٲ
+  '\u0673': '\u0627', // ٳ
+  // Yaa variants -> ي
+  '\u0649': '\u064A', // ى
+  '\u06CC': '\u064A', // Persian yeh ی
+  '\u0626': '\u064A', // ئ
+  '\u06CD': '\u064A', // ۍ
+  '\u06D0': '\u064A', // ې
+};
+
+export interface NormalizeOptions {
+  /** Fold alef/yaa variants to ا/ي. Default: true (keeps existing behavior). */
+  normalizeAlefYaa?: boolean;
+}
+
 const LETTER_RE = /\p{L}/u;
 
 /** Normalized form of one character; '' when it is ignored (marks, digits, brackets, punctuation...) */
-function normChar(ch: string): string {
-  const mapped = LETTER_MAP[ch];
+function normChar(ch: string, options?: NormalizeOptions): string {
+  // Default keeps existing behavior (fold alef/yaa variants).
+  const alefYaa = options?.normalizeAlefYaa !== false;
+  const mapped = (alefYaa ? ALEF_YAA_MAP[ch] : undefined) ?? ALWAYS_LETTER_MAP[ch];
   if (mapped) return mapped;
   if (ch === '\u0621' || isIgnorable(ch.charCodeAt(0)) || !LETTER_RE.test(ch)) return '';
   return ch.toLowerCase();
 }
 
 /** Letters only, one space between words: "قُلْ هُوَ اللَّهُ أَحَدٌ )" and "قل هو الله احد" are the same. */
-export function normalizeSearch(text: string): string {
+export function normalizeSearch(text: string, options?: NormalizeOptions): string {
   let out = '';
   let pendingSpace = false;
   for (const ch of text) {
@@ -216,7 +236,7 @@ export function normalizeSearch(text: string): string {
       pendingSpace = out.length > 0;
       continue;
     }
-    const n = normChar(ch);
+    const n = normChar(ch, options);
     if (!n) continue;
     if (pendingSpace) {
       out += ' ';
@@ -235,11 +255,11 @@ export function stripMarks(word: string): string {
 }
 
 /** Normalized text without spaces: spaces are ignored when searching (typos like "أ فحسب" still match). */
-function compactText(original: string): { text: string; toOrig: number[] } {
+function compactText(original: string, options?: NormalizeOptions): { text: string; toOrig: number[] } {
   let text = '';
   const toOrig: number[] = [];
   for (let i = 0; i < original.length; i++) {
-    const n = normChar(original[i]);
+    const n = normChar(original[i], options);
     if (!n) continue;
     text += n;
     toOrig.push(i);
@@ -251,18 +271,131 @@ function compactText(original: string): { text: string; toOrig: number[] } {
  * Search-index construction only needs the normalized string; the position map
  * is reserved for result highlighting, where it is actually consumed.
  */
-function compactSearchText(original: string): string {
+export function compactSearchText(original: string, options?: NormalizeOptions): string {
   let text = '';
   for (let i = 0; i < original.length; i++) {
-    const normalized = normChar(original[i]);
+    const normalized = normChar(original[i], options);
     if (normalized) text += normalized;
   }
   return text;
 }
 
+// ── Advanced-search-only normalization ──────────────────────────────
+// Deliberately separate from the ordinary search above: only the transformations
+// requested for advanced search are applied, and query + every script variant use
+// the exact same rules. The original ayah text is never changed.
+
+export interface AdvancedNormalizeOptions {
+  /** Fold ى (alef maqsura) to ي. Off by default: ى and ي stay distinct. */
+  unifyAlefMaksura?: boolean;
+}
+
+/** ا أ إ آ ٱ -> ا. Nothing else is merged into ا (notably ء stays distinct). */
+const ADV_ALEF_MAP: Record<string, string> = {
+  '\u0623': '\u0627', // أ
+  '\u0625': '\u0627', // إ
+  '\u0622': '\u0627', // آ
+  '\u0671': '\u0627', // ٱ
+};
+
+const ADV_PERSIAN_YEH = '\u06CC'; // ی -> ي, always
+const ADV_ALEF_MAQSURA = '\u0649'; // ى -> ي, only when opted in
+const ADV_YEH = '\u064A';
+
+function advancedNormChar(ch: string, unifyAlefMaksura: boolean): string {
+  const alef = ADV_ALEF_MAP[ch];
+  if (alef) return alef;
+  // Dagger alef is the Uthmani spelling of the alef written explicitly in the
+  // simple rasm, so it becomes ا rather than being dropped as a mark.
+  if (ch === '\u0670') return '\u0627';
+  if (ch === ADV_PERSIAN_YEH || (unifyAlefMaksura && ch === ADV_ALEF_MAQSURA)) return ADV_YEH;
+  // ء (hamza) stays a distinct letter; only diacritics and marks are dropped.
+  if (isIgnorable(ch.charCodeAt(0)) || !LETTER_RE.test(ch)) return '';
+  return ch.toLowerCase();
+}
+
+/** Letters only, one space between words, using advanced-search rules. */
+export function normalizeAdvancedSearch(text: string, options?: AdvancedNormalizeOptions): string {
+  const unify = options?.unifyAlefMaksura === true;
+  let out = '';
+  let pendingSpace = false;
+  for (const ch of text) {
+    if (/\s/.test(ch)) {
+      pendingSpace = out.length > 0;
+      continue;
+    }
+    const n = advancedNormChar(ch, unify);
+    if (!n) continue;
+    if (pendingSpace) {
+      out += ' ';
+      pendingSpace = false;
+    }
+    out += n;
+  }
+  return out;
+}
+
+/** Advanced equivalent of compactText, including the map back to source offsets. */
+function advancedCompactText(original: string, options?: AdvancedNormalizeOptions): {
+  text: string;
+  toOrig: number[];
+} {
+  const unify = options?.unifyAlefMaksura === true;
+  let text = '';
+  const toOrig: number[] = [];
+  for (let i = 0; i < original.length; i++) {
+    const n = advancedNormChar(original[i], unify);
+    if (!n) continue;
+    text += n;
+    toOrig.push(i);
+  }
+  return { text, toOrig };
+}
+
+/** Advanced equivalent of compactSearchText, without the source map. */
+export function compactAdvancedText(original: string, options?: AdvancedNormalizeOptions): string {
+  const unify = options?.unifyAlefMaksura === true;
+  let text = '';
+  for (let i = 0; i < original.length; i++) {
+    const n = advancedNormChar(original[i], unify);
+    if (n) text += n;
+  }
+  return text;
+}
+
+/** Advanced equivalent of findMatches; highlights in the text actually displayed. */
+function advancedFindMatches(
+  original: string,
+  query: string,
+  options?: AdvancedNormalizeOptions
+): { start: number; end: number }[] {
+  const normalized = normalizeAdvancedSearch(query, options);
+  const phrase = normalized.replace(/ /g, '');
+  if (!phrase) return [];
+  const { text, toOrig } = advancedCompactText(original, options);
+  const terms = text.includes(phrase) ? [phrase] : normalized.split(' ').filter((w) => w.length >= 2);
+  const found: { start: number; end: number }[] = [];
+  for (const term of terms) {
+    for (let pos = text.indexOf(term); pos !== -1; pos = text.indexOf(term, pos + term.length)) {
+      const next = pos + term.length;
+      let end = next < toOrig.length ? toOrig[next] : original.length;
+      while (end > toOrig[pos] && original[end - 1] === ' ') end--;
+      found.push({ start: toOrig[pos], end });
+    }
+  }
+  found.sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const m of found) {
+    const last = merged[merged.length - 1];
+    if (last && m.start <= last.end) last.end = Math.max(last.end, m.end);
+    else merged.push({ ...m });
+  }
+  return merged;
+}
+
 // ── Search highlight ─────────────────────────────────────────────────
 
-interface HighlightSegment {
+export interface HighlightSegment {
   text: string;
   highlight: boolean;
 }
@@ -308,17 +441,70 @@ export function getHighlightedSegments(originalText: string, query: string): Hig
   return segments;
 }
 
-/** Short piece of a long ayah around the first match, so the found words are always visible. */
-function snippetAround(original: string, query: string): string {
+/** Merged match ranges of several independent terms, plus their segments. */
+function buildAdvancedSegments(text: string, terms: string[], options?: AdvancedNormalizeOptions): {
+  segments: HighlightSegment[];
+  ranges: { start: number; end: number }[];
+} {
+  const found: { start: number; end: number }[] = [];
+  for (const term of terms) {
+    const normalized = normalizeAdvancedSearch(term, options);
+    if (!normalized) continue;
+    found.push(...advancedFindMatches(text, normalized, options));
+  }
+  found.sort((a, b) => a.start - b.start);
+  const ranges: { start: number; end: number }[] = [];
+  for (const match of found) {
+    const last = ranges[ranges.length - 1];
+    if (last && match.start <= last.end) last.end = Math.max(last.end, match.end);
+    else ranges.push({ ...match });
+  }
+
+  const segments: HighlightSegment[] = [];
+  let last = 0;
+  for (const match of ranges) {
+    if (match.start > last) segments.push({ text: text.slice(last, match.start), highlight: false });
+    segments.push({ text: text.slice(match.start, match.end), highlight: true });
+    last = match.end;
+  }
+  if (last < text.length) segments.push({ text: text.slice(last), highlight: false });
+  return { segments, ranges };
+}
+
+/**
+ * Highlight several independent search terms at once. This is used only by the
+ * advanced search panel; the ordinary single-query search above is unchanged.
+ */
+export function getAdvancedHighlight(originalText: string, terms: string[], options?: AdvancedNormalizeOptions): {
+  segments: HighlightSegment[];
+  snippet: string;
+  /** segments aligned with `snippet`, for compact result rows */
+  snippetSegments: HighlightSegment[];
+} {
+  const { segments, ranges } = buildAdvancedSegments(originalText, terms, options);
   const LIMIT = 110;
-  if (original.length <= LIMIT) return original;
-  const first = findMatches(original, query)[0];
-  if (!first) return original;
-  let lo = Math.max(0, first.start - 40);
-  let hi = Math.min(original.length, Math.max(first.end, lo + LIMIT));
-  if (lo > 0) lo = original.indexOf(' ', lo) + 1 || lo; // start at a word boundary
-  if (hi < original.length) hi = original.lastIndexOf(' ', hi) > first.end ? original.lastIndexOf(' ', hi) : hi;
-  return (lo > 0 ? '… ' : '') + original.slice(lo, hi) + (hi < original.length ? ' …' : '');
+  let snippet = originalText;
+  const first = ranges[0];
+  if (first && originalText.length > LIMIT) {
+    let lo = Math.max(0, first.start - 40);
+    let hi = Math.min(originalText.length, Math.max(first.end, lo + LIMIT));
+    if (lo > 0) lo = originalText.indexOf(' ', lo) + 1 || lo;
+    if (hi < originalText.length) hi = originalText.lastIndexOf(' ', hi) > first.end ? originalText.lastIndexOf(' ', hi) : hi;
+    snippet = (lo > 0 ? '… ' : '') + originalText.slice(lo, hi) + (hi < originalText.length ? ' …' : '');
+  }
+  const fullSegments: HighlightSegment[] = segments.length
+    ? segments
+    : [{ text: originalText, highlight: false }];
+  // The snippet may start in the middle of the ayah; highlight it separately so
+  // the marks stay aligned with the text that is actually displayed.
+  const snippetSegments = snippet === originalText
+    ? fullSegments
+    : buildAdvancedSegments(snippet, terms, options).segments;
+  return {
+    segments: fullSegments,
+    snippet,
+    snippetSegments: snippetSegments.length ? snippetSegments : [{ text: snippet, highlight: false }],
+  };
 }
 
 // ── Search ────────────────────────────────────────────────────────────
@@ -337,7 +523,8 @@ export interface AyahSearchResult {
   ayahNumberInSurah: number;
   /** last ayah when the phrase runs across several ayahs (e.g. 112:1–2) */
   lastAyah?: number;
-  textSnippet: string;
+  /** the complete ayah text, including the match */
+  text: string;
 }
 
 export type SearchResult = SurahSearchResult | AyahSearchResult;
@@ -365,6 +552,8 @@ export interface SearchIndex {
   texts: string[][];
   /** normalized text without spaces, per surah and ayah */
   compact: string[][];
+  /** normalized whole words, per surah and ayah (used by advanced search only) */
+  words: string[][][];
   /** per surah: all its ayahs one after the other, to find phrases that run across ayahs */
   joined: string[];
   /** per surah: where each ayah starts inside `joined` */
@@ -372,7 +561,11 @@ export interface SearchIndex {
 }
 
 function buildIndex(texts: string[][]): SearchIndex {
-  const compact = texts.map((surah) => surah.map(compactSearchText));
+  const compact = texts.map((surah) => surah.map((ayah) => compactSearchText(ayah)));
+  // Built alongside the existing compact text; ordinary search never reads it.
+  const words = texts.map((surah) => surah.map((ayah) =>
+    ayah.split(/\s+/).map((word) => normalizeSearch(word)).filter(Boolean)
+  ));
   const starts = compact.map((surah) => {
     let offset = 0;
     return surah.map((t) => {
@@ -381,7 +574,7 @@ function buildIndex(texts: string[][]): SearchIndex {
       return start;
     });
   });
-  return { texts, compact, joined: compact.map((surah) => surah.join('')), starts };
+  return { texts, compact, words, joined: compact.map((surah) => surah.join('')), starts };
 }
 
 const searchIndexCache = new Map<QuranScriptId, Promise<SearchIndex>>();
@@ -466,7 +659,7 @@ export function searchAyahs(
       surahName: surahs[s]?.name ?? '',
       ayahNumberInSurah: first + 1,
       lastAyah: last > first ? last + 1 : undefined,
-      textSnippet: snippetAround(index.texts[s][first], query),
+      text: index.texts[s][first],
     });
     return true;
   };

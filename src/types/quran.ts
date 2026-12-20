@@ -39,7 +39,7 @@ export interface SurahEdition {
   };
 }
 
-export type Theme = 'light' | 'dark' | 'system' | 'pine-night' | 'lapis-night' | 'spiritual-green' | 'spiritual-green-light';
+export type Theme = 'light' | 'dark' | 'system' | 'pine-night' | 'lapis-night' | 'spiritual-green' | 'spiritual-green-light' | 'royal-blue-gold' | 'midnight-gold';
 /** Quran orthography (Tanzil script variants). The default is the installed Simple text. */
 export type QuranScriptId = 'simple' | 'simple-min' | 'simple-plain' | 'uthmani' | 'uthmani-min';
 /** Quran display font. Default matches the previous bundled font. */

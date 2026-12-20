@@ -8,6 +8,8 @@
 @custom-variant lapis-night (&:where([data-theme="lapis-night"], [data-theme="lapis-night"] *));
 @custom-variant spiritual-green (&:where([data-theme="spiritual-green"], [data-theme="spiritual-green"] *));
 @custom-variant spiritual-green-light (&:where([data-theme="spiritual-green-light"], [data-theme="spiritual-green-light"] *));
+@custom-variant royal-blue-gold (&:where([data-theme="royal-blue-gold"], [data-theme="royal-blue-gold"] *));
+@custom-variant midnight-gold (&:where([data-theme="midnight-gold"], [data-theme="midnight-gold"] *));
 
 @font-face {
   font-family: 'KFGQPC Uthmanic Script HAFS';
@@ -59,6 +61,15 @@
   --overlay: rgba(0, 0, 0, 0.3);
   --tooltip-bg: #1a1a1a;
   --tooltip-text: #ffffff;
+  /* Separate surfaces: the header and the reading area can differ from the app background. */
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  /* Text uses a darker accent than icons/active borders in light gold themes. */
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
 }
 
 [data-theme="dark"] {
@@ -87,6 +98,13 @@
   --overlay: rgba(0, 0, 0, 0.5);
   --tooltip-bg: #2a2a2a;
   --tooltip-text: #e8e6e1;
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
 }
 
 [data-theme="pine-night"] {
@@ -115,6 +133,13 @@
   --overlay: rgba(16, 20, 18, 0.58);
   --tooltip-bg: #2B352E;
   --tooltip-text: #E0E5DB;
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
 }
 
 [data-theme="lapis-night"] {
@@ -143,6 +168,13 @@
   --overlay: rgba(15, 19, 28, 0.58);
   --tooltip-bg: #2B3547;
   --tooltip-text: #DFE5ED;
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
 }
 
 [data-theme="spiritual-green"] {
@@ -171,11 +203,18 @@
   --overlay: rgba(10, 20, 17, 0.58);
   --tooltip-bg: #203A31;
   --tooltip-text: #E4ECE5;
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
 }
 
 /* Spiritual Green Light: emerald brand, bright clean surfaces, readable Quran text. */
 [data-theme="spiritual-green-light"] {
-  --bg-primary: #FFFFFF;
+  --bg-primary: #F9FBF8;
   --bg-secondary: #EAF5ED;
   --bg-card: #FFFFFF;
   --text-primary: #26382D;
@@ -200,6 +239,85 @@
   --overlay: rgba(38, 56, 45, 0.28);
   --tooltip-bg: #26382D;
   --tooltip-text: #F7FAF7;
+  --header-bg: var(--bg-primary);
+  --header-text: var(--text-primary);
+  --study-bg: var(--bg-primary);
+  --accent-text: var(--accent);
+  --surah-title-border: transparent;
+  --surah-title-text: var(--accent-dark);
+  --accent-hover: var(--accent-dark);
+}
+
+/* Royal Blue Gold: navy header, bright surfaces, dark gold text for readability. */
+[data-theme="royal-blue-gold"] {
+  --bg-primary: #F1F4F8;
+  --bg-secondary: #E6EAF1;
+  --bg-card: #FFFFFF;
+  --header-bg: #192F50;
+  --header-text: #F1F4F8;
+  --study-bg: #FFFFFF;
+  --text-primary: #192F50;
+  --text-secondary: #5B6675;
+  --quran-text: #171717;
+  --translation-text: #4A4A4A;
+  --accent: #C4A052;
+  --accent-light: #D8B76E;
+  --accent-dark: #80601F;
+  --accent-text: #80601F;
+  --accent-hover: var(--accent-light);
+  --surah-title-text: var(--accent-light);
+  --accent-contrast: #192F50;
+  --highlight: #80601F;
+  --bismillah: #80601F;
+  --highlight-soft: rgba(196, 162, 82, 0.16);
+  --selection-bg: rgba(196, 162, 82, 0.18);
+  --search-highlight-bg: rgba(196, 162, 82, 0.3);
+  --danger: #B3261E;
+  --danger-hover: rgba(179, 38, 30, 0.1);
+  --border: #D8DDE5;
+  --border-light: rgba(196, 162, 82, 0.2);
+  --scrollbar-thumb: #C4A052;
+  --scrollbar-thumb-hover: #80601F;
+  --overlay: rgba(25, 47, 80, 0.32);
+  --tooltip-bg: #192F50;
+  --tooltip-text: #F1F4F8;
+  --surah-title-border: #C4A052;
+}
+
+/* Midnight Gold: deep navy surfaces with warm gold accents. */
+[data-theme="midnight-gold"] {
+  --bg-primary: #101722;
+  --bg-secondary: #182332;
+  --bg-card: #182332;
+  --header-bg: #0C121C;
+  --header-text: #E9E4D8;
+  --study-bg: #182332;
+  --text-primary: #E9E4D8;
+  --text-secondary: #AEB8C6;
+  --quran-text: #E9E4D8;
+  --translation-text: #C3C9D2;
+  --accent: #D4AF37;
+  --accent-light: #E7C766;
+  --accent-dark: #E7C766;
+  --accent-text: #E7C766;
+  --accent-hover: var(--accent-light);
+  --surah-title-text: var(--accent-light);
+  --accent-contrast: #0C121C;
+  --highlight: #D4AF37;
+  --bismillah: #E7C766;
+  --highlight-soft: rgba(212, 175, 55, 0.16);
+  --selection-bg: rgba(212, 175, 55, 0.22);
+  --search-highlight-bg: rgba(212, 175, 55, 0.28);
+  --danger: #F08A7A;
+  --danger-hover: rgba(240, 138, 122, 0.12);
+  --border: #2C3748;
+  --border-light: rgba(212, 175, 55, 0.16);
+  --scrollbar-thumb: #3A4A5F;
+  --scrollbar-thumb-hover: #D4AF37;
+  --overlay: rgba(5, 8, 12, 0.62);
+  --tooltip-bg: #0C121C;
+  --tooltip-text: #E9E4D8;
+  --surah-title-border: #D4AF37;
 }
 
 * {

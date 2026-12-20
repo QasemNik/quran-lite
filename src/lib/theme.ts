@@ -2,7 +2,7 @@ import type { Theme } from '@/types/quran';
 
 export type ResolvedTheme = Exclude<Theme, 'system'>;
 
-export const DARK_THEMES = new Set<ResolvedTheme>(['dark', 'pine-night', 'lapis-night', 'spiritual-green']);
+export const DARK_THEMES = new Set<ResolvedTheme>(['dark', 'pine-night', 'lapis-night', 'spiritual-green', 'midnight-gold']);
 
 export function isDarkTheme(theme: Theme): boolean {
   return DARK_THEMES.has(resolveTheme(theme));

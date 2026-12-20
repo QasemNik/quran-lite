@@ -17,7 +17,7 @@ export default function ReaderFooter({
   const buttonClass = (enabled: boolean) =>
     `flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 transition-smooth sm:gap-2 sm:px-4 sm:py-2.5 ${
       enabled
-        ? 'border-(--accent) text-(--accent) hover:bg-(--accent) hover:text-(--accent-contrast)'
+        ? 'border-(--accent) text-(--accent-text) hover:bg-(--accent) hover:text-(--accent-contrast)'
         : 'cursor-not-allowed border-(--border) text-(--border)'
     }`;
 

@@ -1,6 +1,6 @@
-﻿import { useCallback, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+﻿import { useCallback, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BookOpen, Download, X } from 'lucide-react';
-import { trapFocus } from '@/lib/focusTrap';
+import { useDialogA11y } from '@/lib/dialogA11y';
 
 type UpdatePageProps = {
   version: string;
@@ -32,17 +32,13 @@ export default function UpdatePage({
     onDismiss();
   }, [onDismiss]);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    return trapFocus(dialog, primaryRef.current);
-  }, []);
+  useDialogA11y({ containerRef: dialogRef, initialFocusRef: primaryRef });
 
   return (
     <div
       dir="rtl"
       lang="ar"
-      className="fixed inset-0 z-100 flex items-center justify-center p-6"
+      className="fixed inset-0 z-120 flex items-center justify-center p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="update-dialog-title"
@@ -89,7 +85,7 @@ export default function UpdatePage({
             ref={primaryRef}
             type="button"
             onClick={handleUpdate}
-            className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--accent-contrast) transition-smooth hover:bg-(--accent-dark)"
+            className="flex-1 rounded-xl bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--accent-contrast) transition-smooth hover:bg-(--accent-hover)"
           >
             {isDownload ? 'تنزيل النسخة الجديدة' : 'تحديث الآن'}
           </button>

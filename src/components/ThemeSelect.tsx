@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Gem, Leaf, Monitor, Moon, Sprout, Sun, TreePine } from 'lucide-react';
+import { Check, ChevronDown, Crown, Gem, Leaf, Monitor, Moon, MoonStar, Sprout, Sun, TreePine } from 'lucide-react';
 import type { Theme } from '@/types/quran';
 
 const THEME_OPTIONS = [
@@ -11,6 +11,8 @@ const THEME_OPTIONS = [
   { value: 'lapis-night', label: 'لازوردي', Icon: Gem },
   { value: 'spiritual-green', label: 'أخضر', Icon: Leaf },
   { value: 'spiritual-green-light', label: 'الزمرد المشرق', Icon: Sprout },
+  { value: 'royal-blue-gold', label: 'الأزرق الملكي', Icon: Crown },
+  { value: 'midnight-gold', label: 'الليلي الذهبي', Icon: MoonStar },
   { value: 'system', label: 'حسب النظام', Icon: Monitor },
 ] as const satisfies ReadonlyArray<{
   value: Theme;
@@ -88,11 +90,11 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
           : 'flex w-full items-center justify-between gap-3 rounded-lg border border-(--border) bg-(--bg-card) px-3 py-2.5 text-sm transition-smooth hover:bg-(--bg-secondary)'}
       >
         {compact ? (
-          <CurrentIcon className="h-4 w-4 text-(--text-primary) sm:h-5 sm:w-5" />
+          <CurrentIcon className="h-4 w-4 text-(--header-text) sm:h-5 sm:w-5" />
         ) : (
           <>
             <span className="flex items-center gap-2 text-(--text-primary)">
-              <CurrentIcon className="h-4 w-4 text-(--accent)" />
+              <CurrentIcon className="h-4 w-4 text-(--accent-text)" />
               {current.label}
             </span>
             <ChevronDown
@@ -124,7 +126,7 @@ export default function ThemeSelect({ theme, onChange, compact = false }: ThemeS
                   setOpen(false);
                 }}
                 className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm transition-smooth hover:bg-(--border-light) ${
-                  active ? 'text-(--accent)' : 'text-(--text-primary)'
+                  active ? 'text-(--accent-text)' : 'text-(--text-primary)'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
