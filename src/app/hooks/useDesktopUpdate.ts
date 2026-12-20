@@ -10,7 +10,7 @@ export function useDesktopUpdate() {
 
     return bridge.onAvailable((payload) => {
       const nextVersion = typeof payload?.version === 'string' ? payload.version.trim() : '';
-      setVersion(nextVersion || 'جديد');
+            setVersion(nextVersion || '');
     });
   }, []);
 
