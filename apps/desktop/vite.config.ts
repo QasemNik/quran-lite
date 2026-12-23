@@ -8,7 +8,7 @@ import precachePlugin from './scripts/precache-plugin.mjs';
 
 const desktopRoot = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = join(desktopRoot, '..', '..');
-const canonicalDataDir = join(repoRoot, 'public', 'data');
+const canonicalDataDir = join(repoRoot, 'shared', 'quran-data', 'canonical', 'data');
 const { version: appVersion } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
 ) as { version: string };

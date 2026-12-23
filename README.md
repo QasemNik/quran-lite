@@ -89,7 +89,7 @@ All **604 pages** are bundled with the application. The ayah being read is highl
 - **Python 3** for the Quran text regression tests
 - Windows for building the Windows packages
 
-The desktop application now lives in `apps/desktop/` (canonical Quran data stays in `public/data/`). Root `npm run ...` commands delegate to `apps/desktop`; see `apps/desktop/README.md` and `docs/architecture.md`.
+The desktop application now lives in `apps/desktop/` (canonical Quran data lives in `shared/quran-data/canonical/data/`). Root `npm run ...` commands delegate to `apps/desktop`; see `apps/desktop/README.md` and `docs/architecture.md`.
 
 Install and verify the project:
 

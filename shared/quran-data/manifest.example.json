@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "source": "public/data",
+  "source": "shared/quran-data/canonical/data",
   "datasets": [
     {
       "id": "quran-text-base",
       "kind": "quran-text",
-      "path": "public/data",
+      "path": "shared/quran-data/canonical/data",
       "files": ["surahs.json", "surah_001.json"],
       "requiredBy": ["desktop", "web"],
       "offline": ["desktop"],
@@ -14,7 +14,7 @@
     {
       "id": "quran-scripts",
       "kind": "scripts",
-      "path": "public/data/scripts",
+      "path": "shared/quran-data/canonical/data/scripts",
       "requiredBy": ["desktop", "web"],
       "offline": ["desktop"],
       "lazy": true
@@ -22,7 +22,7 @@
     {
       "id": "search-index",
       "kind": "search-index",
-      "path": "public/data/search-index.json",
+      "path": "shared/quran-data/canonical/data/search-index.json",
       "requiredBy": ["desktop"],
       "offline": ["desktop"],
       "lazy": false,

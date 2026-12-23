@@ -4,6 +4,7 @@
   "version": "2.0.0",
   "description": "Quran Reader monorepo root (desktop app isolated under apps/desktop)",
   "scripts": {
+    "verify:manifest": "node shared/quran-data/tools/verify-manifest.mjs",
     "dev": "npm --prefix apps/desktop run dev",
     "build": "npm --prefix apps/desktop run build",
     "lint": "npm --prefix apps/desktop run lint",
@@ -23,7 +24,9 @@
     "refresh:dependencies": "npm --prefix apps/desktop run refresh:dependencies",
     "test:quran-reference": "npm --prefix apps/desktop run test:quran-reference",
     "web": "npm --prefix apps/web run dev",
+    "web:dev": "npm --prefix apps/web run dev",
     "web:build": "npm --prefix apps/web run build",
+    "web:check": "npm --prefix apps/web run typecheck",
     "web:typecheck": "npm --prefix apps/web run typecheck",
     "core:test": "node --experimental-strip-types --test shared/quran-core/test/*.test.ts"
   }

@@ -5,7 +5,7 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
 
-const DATA_SOURCE = fileURLToPath(new URL("../../public/data", import.meta.url));
+const DATA_SOURCE = fileURLToPath(new URL("../../shared/quran-data/canonical/data", import.meta.url));
 const DATA_SOURCE_PREFIX = DATA_SOURCE.endsWith(sep) ? DATA_SOURCE : `${DATA_SOURCE}${sep}`;
 
 const MIME_TYPES: Record<string, string> = {

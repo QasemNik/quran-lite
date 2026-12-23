@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const desktopRoot = fileURLToPath(new URL('..', import.meta.url));
 const repoRoot = join(desktopRoot, '..', '..');
-const dataDir = join(repoRoot, 'public', 'data');
+const dataDir = join(repoRoot, 'shared', 'quran-data', 'canonical', 'data');
 const surahs = JSON.parse(readFileSync(join(dataDir, 'surahs.json'), 'utf8'));
 const searchIndex = JSON.parse(readFileSync(join(dataDir, 'search-index.json'), 'utf8'));
 
@@ -55,7 +55,7 @@ for (let surahIndex = 0; surahIndex < surahs.length; surahIndex += 1) {
 }
 assert.equal(ayahTotal, 6236, 'Expected 6,236 ayahs in total');
 
-// Optional alternate scripts (رسم النص) live in public/data/scripts/. When the
+// Optional alternate scripts (رسم النص) live in shared/quran-data/canonical/data/scripts/. When the
 // directory is present, every bundle must cover the same 6,236 ayahs as the
 // default text and store the Bismillah once instead of inside the first ayah.
 const scriptsDir = join(dataDir, 'scripts');
@@ -70,7 +70,7 @@ if (existsSync(scriptsDir)) {
   assert.deepEqual(
     files,
     [...expectedScripts.keys()].map((id) => `${id}.json`).sort(),
-    'Unexpected script bundle set in public/data/scripts',
+    'Unexpected script bundle set in shared/quran-data/canonical/data/scripts',
   );
   for (const file of files) {
     const id = file.slice(0, -'.json'.length);
