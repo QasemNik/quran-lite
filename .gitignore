@@ -34,6 +34,7 @@ builder-effective-config.yaml
 *.pem
 # Allow the portable updater public key
 !electron/portable-update-public.pem
+!apps/desktop/electron/portable-update-public.pem
 *.key
 *.p12
 *.pfx
@@ -114,3 +115,11 @@ test-results/
 playwright-report/
 blob-report/
 .nyc_output/
+data-original/
+decisions
+architecture.md
+checksum.md
+README_WEB.md
+README_DESkTOP.md
+README_quran-core.md
+*_headers

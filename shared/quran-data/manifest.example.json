@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "source": "public/data",
+  "datasets": [
+    {
+      "id": "quran-text-base",
+      "kind": "quran-text",
+      "path": "public/data",
+      "files": ["surahs.json", "surah_001.json"],
+      "requiredBy": ["desktop", "web"],
+      "offline": ["desktop"],
+      "lazy": false
+    },
+    {
+      "id": "quran-scripts",
+      "kind": "scripts",
+      "path": "public/data/scripts",
+      "requiredBy": ["desktop", "web"],
+      "offline": ["desktop"],
+      "lazy": true
+    },
+    {
+      "id": "search-index",
+      "kind": "search-index",
+      "path": "public/data/search-index.json",
+      "requiredBy": ["desktop"],
+      "offline": ["desktop"],
+      "lazy": false,
+      "notes": "Web may compute index on demand for MVP; move to worker/prebuilt index only if needed."
+    },
+    {
+      "id": "tafsir-pack",
+      "kind": "tafsir",
+      "path": "shared/quran-data/tafsir/<pack-id>",
+      "requiredBy": ["web", "mobile"],
+      "offline": ["mobile-optional"],
+      "lazy": true
+    },
+    {
+      "id": "audio-manifest",
+      "kind": "audio-manifest",
+      "path": "shared/quran-data/audio/manifest.json",
+      "requiredBy": ["web", "mobile"],
+      "offline": [],
+      "lazy": true,
+      "notes": "Audio files should be served from CDN/R2, not bundled into desktop installer."
+    }
+  ]
+}
