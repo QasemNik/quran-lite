@@ -89,10 +89,12 @@ All **604 pages** are bundled with the application. The ayah being read is highl
 - **Python 3** for the Quran text regression tests
 - Windows for building the Windows packages
 
+The desktop application now lives in `apps/desktop/` (canonical Quran data stays in `public/data/`). Root `npm run ...` commands delegate to `apps/desktop`; see `apps/desktop/README.md` and `docs/architecture.md`.
+
 Install and verify the project:
 
 ```powershell
-npm ci
+npm ci --prefix apps/desktop
 npm run check
 ```
 
@@ -109,7 +111,7 @@ The files are written to `release/`:
 - `Quran Reader Lite Setup <version>.exe`
 - `Quran Reader Lite Portable <version>.exe`
 
-If the lockfile needs to be regenerated first, run `npm run refresh:dependencies` once; commit the resulting `package-lock.json` before using `npm ci` in CI.
+If the lockfile needs to be regenerated first, run `npm run refresh:dependencies` once; commit the resulting `apps/desktop/package-lock.json` before using `npm ci` in CI.
 
 ### 🔐 Portable update keys
 
@@ -121,7 +123,7 @@ If the lockfile needs to be regenerated first, run `npm run refresh:dependencies
 
 Key files:
 
-- `electron/portable-update-public.pem` — public key; keep it committed, because installed clients trust this exact key.
+- `apps/desktop/electron/portable-update-public.pem` — public key; keep it committed, because installed clients trust this exact key.
 - `.secrets/portable-update-private.pem` — private key; never commit or share it. Store its contents as the GitHub Actions secret `PORTABLE_UPDATE_PRIVATE_KEY`.
 
 The manifest script signs the **GitHub asset name** (`Quran-Reader-Lite-Portable-<version>.exe`), which differs from the local build file name because electron-builder replaces spaces with hyphens when uploading assets. Never generate a new key pair for an existing release chain: old installations would reject the new signature.
@@ -130,12 +132,12 @@ The manifest script signs the **GitHub asset name** (`Quran-Reader-Lite-Portable
 
 The workflow `.github/workflows/release-windows.yml` runs **only when a tag starting with `v` is pushed**. Existing tags are never removed, so the update chain stays intact.
 
-1. Set the new version in `package.json` and `package-lock.json` (for example `1.0.0`).
+1. Set the new version in `apps/desktop/package.json` and `apps/desktop/package-lock.json` (for example `1.0.0`).
 2. Regenerate the lockfile if dependencies changed, then run `npm run check`.
 3. Commit, push `main`, and push a matching tag:
 
 ```powershell
-git add package.json package-lock.json
+git add apps/desktop/package.json apps/desktop/package-lock.json
 git commit -m "Release v1.0.0"
 git push origin main
 git tag v1.0.0

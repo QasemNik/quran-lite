@@ -138,6 +138,6 @@ def build():
 if __name__=='__main__':
     boxes,diag,pages=build()
     print('pages with boxes',len(boxes),'rects',sum(len(v) for v in boxes.values()),'problems',diag[:10],len(diag))
-    out=os.environ.get('BOXES_OUT','electron/pages/boxes.json')
+    out=os.environ.get('BOXES_OUT','apps/desktop/electron/pages/boxes.json')
     json.dump({'v':1,'p':{str(p):v for p,v in boxes.items()}},open(out,'w'),separators=(',',':'))
     print('written',out)

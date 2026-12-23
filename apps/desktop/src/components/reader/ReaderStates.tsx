@@ -1,0 +1,49 @@
+﻿import { BookOpen } from 'lucide-react';
+
+export function ReaderLoadingState() {
+  return (
+    <div className="flex flex-1 items-center justify-center">
+      <div className="flex flex-col items-center gap-4">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-(--accent)/10">
+          <BookOpen className="h-8 w-8 text-(--accent)" />
+        </div>
+        <div className="flex items-center gap-2" aria-label="Loading">
+          {[0, 1, 2].map((dot) => (
+            <span
+              key={dot}
+              className="h-2 w-2 animate-pulse rounded-full bg-(--accent)"
+              style={{ animationDelay: `${dot * 0.2}s` }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReaderErrorState({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry: () => void;
+}) {
+  const message = error === 'load-surah-failed'
+    ? 'تعذّر تحميل بيانات هذه السورة.'
+    : error;
+
+  return (
+    <div className="flex flex-1 items-center justify-center p-8">
+      <div className="text-center">
+        <p className="mb-3 text-(--danger)" role="alert">{message}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-2 rounded-lg bg-(--accent) px-4 py-2 text-sm text-(--accent-contrast)"
+        >
+          {'إعادة المحاولة'}
+        </button>
+      </div>
+    </div>
+  );
+}

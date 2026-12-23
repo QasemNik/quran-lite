@@ -1,4 +1,3 @@
-
 name: Release Windows application
 
 on:
@@ -13,6 +12,9 @@ jobs:
   build-and-release:
     runs-on: windows-latest
     environment: release
+    defaults:
+      run:
+        working-directory: apps/desktop
 
     steps:
       - name: Check out source
@@ -23,6 +25,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
 
       - name: Set up Python for Quran text regression tests
         uses: actions/setup-python@v6
@@ -49,13 +52,15 @@ jobs:
         env:
           PORTABLE_UPDATE_PRIVATE_KEY: ${{ secrets.PORTABLE_UPDATE_PRIVATE_KEY }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
+          RELEASE_DIR: ../../release
 
       - name: Publish one release with every update asset
         shell: pwsh
+        working-directory: ${{ github.workspace }}
         run: |
           $repo = "QasemNik/quran-lite"
           $tag = $env:GITHUB_REF_NAME
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
           $files = @()
           Get-ChildItem -Path release -File | Where-Object {
             $_.Name -like "*$version*" -or $_.Name -in @("latest.yml", "latest-portable.json")
@@ -82,3 +87,4 @@ jobs:
           & gh @arguments
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
