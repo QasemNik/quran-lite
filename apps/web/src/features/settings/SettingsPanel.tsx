@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
+
 interface SettingsPanelProps {
   fontSize: number;
   theme: "light" | "dark";
@@ -14,31 +18,25 @@ export function SettingsPanel({
   onClose,
 }: SettingsPanelProps) {
   return (
-    <section className="card" aria-label="Settings">
-      <h2 className="section-title">تنظیمات</h2>
+    <section className="card" aria-label="الإعدادات" dir="rtl">
+      <h2 className="section-title">الإعدادات</h2>
+      <Separator className="my-3" />
       <div className="settings-row">
-        <label className="setting">
-          <span>اندازه متن</span>
-          <input
-            type="range"
-            min={18}
-            max={44}
-            step={2}
-            value={fontSize}
-            onChange={(event) => onFontSizeChange(Number(event.target.value))}
-          />
+        <label className="setting flex-col items-start gap-2">
+          <span>حجم النص: {fontSize}px</span>
+          <Slider value={[fontSize]} min={18} max={44} step={2}
+            onValueChange={([value]) => onFontSizeChange(value)} aria-label="حجم نص القرآن" className="w-full" />
         </label>
-        <label className="setting">
-          <span>تم</span>
-          <select
-            value={theme}
-            onChange={(event) => onThemeChange(event.target.value as "light" | "dark")}
-          >
-            <option value="light">روشن</option>
-            <option value="dark">تاریک</option>
-          </select>
-        </label>
-        <button className="icon-button" type="button" onClick={onClose}>بستن</button>
+        <Separator className="my-1" />
+        <div className="setting">
+          <span>المظهر</span>
+          <div className="flex gap-2">
+            <Button variant={theme === "light" ? "secondary" : "outline"} size="sm" onClick={() => onThemeChange("light")}>فاتح</Button>
+            <Button variant={theme === "dark" ? "secondary" : "outline"} size="sm" onClick={() => onThemeChange("dark")}>داكن</Button>
+          </div>
+        </div>
+        <Separator className="my-1" />
+        <Button variant="outline" onClick={onClose}>إغلاق</Button>
       </div>
     </section>
   );

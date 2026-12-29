@@ -1,100 +1,90 @@
+﻿@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* shadcn/ui tokens (official) + legacy app tokens mapped to them */
 :root {
-  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-  color-scheme: light;
-  --bg: #f6f4ee;
-  --surface: #ffffff;
-  --text: #1f2933;
-  --muted: #64748b;
-  --accent: #1f6f5b;
-  --accent-soft: #e6f2ee;
-  --border: #dfe4e8;
-  --gold: #8a6a20;
+  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+
+  --background: #faf2e0;
+  --foreground: #1d1a15;
+  --card: #fdfaf1;
+  --card-foreground: #1d1a15;
+  --popover: #fdfaf1;
+  --popover-foreground: #1d1a15;
+  --primary: #164c35;
+  --primary-foreground: #fdf9f0;
+  --secondary: #f0e7d3;
+  --secondary-foreground: #164c35;
+  --muted-surface: #f3ead8;
+  --muted-foreground: #776c5c;
+  --accent-surface: #efe6d2;
+  --accent-foreground: #164c35;
+  --destructive: #b42318;
+  --border: #e4d8c0;
+  --input: #e4d8c0;
+  --ring: #b09257;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"], .dark {
   color-scheme: dark;
-  --bg: #0f172a;
-  --surface: #16213a;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #4ade80;
-  --accent-soft: #1c2f3c;
-  --border: #24324a;
-  --gold: #d6b15c;
+  --background: #121b16;
+  --foreground: #eef5f0;
+  --card: #1b2721;
+  --card-foreground: #eef5f0;
+  --popover: #1b2721;
+  --popover-foreground: #eef5f0;
+  --primary: #6ec79f;
+  --primary-foreground: #102019;
+  --secondary: #1e3830;
+  --secondary-foreground: #eef5f0;
+  --muted-surface: #1e2d27;
+  --muted-foreground: #a8bbb1;
+  --accent-surface: #1e3830;
+  --accent-foreground: #eef5f0;
+  --destructive: #f97066;
+  --border: #2e443b;
+  --input: #2e443b;
+  --ring: #c9ab6b;
 }
 
-* {
-  box-sizing: border-box;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-surface);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 16px;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-.app-shell {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 12px;
-}
-
-.top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.brand {
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.top-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.icon-button {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 7px 10px;
-}
-
-.icon-button.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+@layer base {
+  * { @apply border-border; box-sizing: border-box; }
+  body { @apply bg-background text-foreground; margin: 0; font-size: 16px; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
 }
 
 .card {
-  margin-top: 12px;
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
 }
 
 .search-row {
@@ -106,18 +96,6 @@ button {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.primary-button {
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: white;
 }
 
 .section-title {
@@ -132,7 +110,6 @@ button {
 
 .surah-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
 }
 
@@ -142,7 +119,6 @@ button {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--bg);
   color: var(--text);
   text-align: right;
@@ -168,7 +144,6 @@ textarea.search-input {
 .result-item {
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--bg);
   text-align: right;
 }
@@ -189,34 +164,6 @@ textarea.search-input {
   text-align: right;
 }
 
-.ayah-row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.ayah-row:last-child {
-  border-bottom: 0;
-}
-
-.ayah-number {
-  min-width: 32px;
-  padding-top: 5px;
-  color: var(--gold);
-  font-size: 0.85rem;
-  text-align: center;
-}
-
-.ayah-copy {
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
 .settings-row {
   display: grid;
   gap: 12px;
@@ -235,27 +182,8 @@ textarea.search-input {
   color: var(--muted);
 }
 
-.error {
-  padding: 10px;
-  color: #b42318;
-  background: #fee4e2;
-  border-radius: 10px;
-}
-
 @media (max-width: 600px) {
-  .app-shell {
-    padding: 8px;
-  }
-
-  .top-bar {
-    border-radius: 10px;
-  }
-
   .card {
     padding: 10px;
-  }
-
-  .surah-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

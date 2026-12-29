@@ -5,8 +5,8 @@ import {
   normalizeSearch,
 } from "@core/search/normalize";
 import type { AdvancedQuery } from "@core/search/advancedQuery";
-import type { AyahSearchResult } from "./search";
-import { fetchSurah } from "./data";
+import type { AyahSearchResult } from "@/lib/search";
+import { fetchSurah } from "@/lib/data";
 
 interface AdvancedAyah {
   surahNumber: number;
@@ -25,7 +25,7 @@ let indexPromise: Promise<AdvancedAyah[]> | null = null;
 
 async function loadIndex(): Promise<AdvancedAyah[]> {
   if (!indexPromise) {
-    indexPromise = Promise.all(
+    const pending = Promise.all(
       Array.from({ length: 114 }, (_, i) => fetchSurah(i + 1))
     ).then((surahs) =>
       surahs.flatMap((editions, index) => {
@@ -48,6 +48,12 @@ async function loadIndex(): Promise<AdvancedAyah[]> {
         });
       })
     );
+
+    indexPromise = pending;
+    void pending.catch(() => {
+      // Allow the user to retry after transient data/network failures.
+      if (indexPromise === pending) indexPromise = null;
+    });
   }
   return indexPromise;
 }
